@@ -1,0 +1,9 @@
+[built-in options]
+c_args = ['-pthread']
+cpp_args = ['-pthread']
+objc_args = ['-pthread']
+# Dedicated true-Memory64 browser configuration for >4GiB QEMU linear-memory
+# validation. Keep the normal emscripten.txt file capped at 2GiB for the
+# existing smoke baseline.
+c_link_args = ['-pthread','-sASYNCIFY=1','-sASYNCIFY_STACK_SIZE=4194304','-sPROXY_TO_PTHREAD=1','-sFORCE_FILESYSTEM','-sALLOW_TABLE_GROWTH','-sINITIAL_MEMORY=4295032832','-sMAXIMUM_MEMORY=4295032832','-sWASM_BIGINT','-sEXPORT_ES6=1','-sASYNCIFY_IMPORTS=ffi_call_js','-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,TTY,FS']
+cpp_link_args = ['-pthread','-sASYNCIFY=1','-sASYNCIFY_STACK_SIZE=4194304','-sPROXY_TO_PTHREAD=1','-sFORCE_FILESYSTEM','-sALLOW_TABLE_GROWTH','-sINITIAL_MEMORY=4295032832','-sMAXIMUM_MEMORY=4295032832','-sWASM_BIGINT','-sEXPORT_ES6=1','-sASYNCIFY_IMPORTS=ffi_call_js','-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,TTY,FS']

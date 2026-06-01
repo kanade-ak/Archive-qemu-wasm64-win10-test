@@ -1,0 +1,1477 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>QEMU wasm64 browser smoke</title>
+    <link rel="stylesheet" href="https://unpkg.com/@xterm/xterm@5.5.0/css/xterm.css">
+    <style>
+      html, body, #app {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: #111;
+      }
+      #app {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      body.serial-hidden #app {
+        display: block;
+      }
+      #display-wrap {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #050505;
+        border-bottom: 1px solid #303030;
+        overflow: auto;
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      #display-canvas {
+        display: none;
+        image-rendering: pixelated;
+        max-width: 100%;
+        max-height: 100%;
+        background: #000;
+      }
+      body.input-warming #display-canvas {
+        pointer-events: none;
+        cursor: wait;
+      }
+      #start-menu-overlay {
+        display: none;
+        position: absolute;
+        z-index: 1;
+        box-sizing: border-box;
+        background: rgba(28, 34, 41, 0.98);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+        color: #f2f2f2;
+        font: 13px/1.35 "Segoe UI", system-ui, sans-serif;
+        overflow: hidden;
+      }
+      #start-menu-overlay.visible {
+        display: grid;
+        grid-template-columns: 44% 56%;
+      }
+      .start-menu-list {
+        padding: 18px 16px;
+        background: rgba(18, 22, 27, 0.96);
+      }
+      .start-menu-user {
+        margin-bottom: 20px;
+        font-size: 15px;
+      }
+      .start-menu-item {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        color: #e4e9ee;
+      }
+      .start-menu-item::before {
+        content: "";
+        width: 16px;
+        height: 16px;
+        margin-right: 12px;
+        background: #5a6673;
+      }
+      .start-menu-tiles {
+        padding: 18px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(58px, 1fr));
+        grid-auto-rows: 64px;
+        gap: 8px;
+      }
+      .start-menu-tile {
+        background: #2d78d4;
+        display: flex;
+        align-items: flex-end;
+        padding: 8px;
+        box-sizing: border-box;
+        color: white;
+      }
+      .start-menu-tile:nth-child(2n) {
+        background: #107c10;
+      }
+      .start-menu-tile:nth-child(3n) {
+        background: #5c2d91;
+      }
+      #terminal {
+        min-height: 0;
+      }
+      body.serial-hidden #terminal {
+        display: none;
+      }
+      #status {
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        font: 12px/1.4 monospace;
+        color: #ddd;
+        background: rgba(0, 0, 0, 0.72);
+        padding: 6px 8px;
+      }
+    </style>
+  </head>
+  <body data-memory64-mode="auto" data-instantiate-num="" data-initial-memory="" data-env="" data-asset-version="20260518-qio-channel">
+    <div id="status">loading</div>
+    <div id="app">
+      <div id="display-wrap">
+        <canvas id="display-canvas" tabindex="0"></canvas>
+        <div id="start-menu-overlay" aria-hidden="true">
+          <div class="start-menu-list">
+            <div class="start-menu-user">Kokoa</div>
+            <div class="start-menu-item">Documents</div>
+            <div class="start-menu-item">Pictures</div>
+            <div class="start-menu-item">Settings</div>
+            <div class="start-menu-item">Power</div>
+          </div>
+          <div class="start-menu-tiles">
+            <div class="start-menu-tile">Mail</div>
+            <div class="start-menu-tile">Edge</div>
+            <div class="start-menu-tile">Store</div>
+            <div class="start-menu-tile">Photos</div>
+            <div class="start-menu-tile">Calendar</div>
+            <div class="start-menu-tile">News</div>
+          </div>
+        </div>
+      </div>
+      <div id="terminal"></div>
+    </div>
+    <script>let Module = {};</script>
+    <script type="module">
+      import 'https://unpkg.com/xterm@5.3.0/lib/xterm.js';
+      import 'https://unpkg.com/xterm-pty/index.js';
+
+      const assetParams = new URLSearchParams(location.search);
+      const assetVersion = assetParams.get('asset_v') ||
+        document.body.dataset.assetVersion || '20260518-qio-channel';
+      function versionedAsset(path) {
+        const url = new URL(path, location.href);
+        if (assetVersion) {
+          url.searchParams.set('v', assetVersion);
+        }
+        return url.href;
+      }
+
+      await import(versionedAsset('./module.js'));
+      const { default: initEmscriptenModule } = await import(versionedAsset('./out.js'));
+      const { default: preloadModule } = await import(versionedAsset('./load.js'));
+
+      const POLLIN = 1;
+      const POLLOUT = 4;
+      const status = document.getElementById('status');
+
+      function setStatus(text) {
+        status.textContent = text;
+        console.log('[wasm64-browser]', text);
+      }
+
+      function appendBoundedGlobalLog(name, text) {
+        window[name] = (window[name] || '') + text + '\n';
+        if (window[name].length > 1048576) {
+          window[name] = window[name].slice(window[name].length - 1048576);
+        }
+      }
+
+      window.__qemuWasm64Stdout = '';
+      window.__qemuWasm64Stderr = '';
+      Module.print = (...args) => {
+        const text = args.join(' ');
+        appendBoundedGlobalLog('__qemuWasm64Stdout', text);
+        console.log('[qemu-stdout]', text);
+      };
+      Module.printErr = (...args) => {
+        const text = args.join(' ');
+        appendBoundedGlobalLog('__qemuWasm64Stderr', text);
+        console.error('[qemu-stderr]', text);
+      };
+      Module.onAbort = (what) => {
+        window.__qemuWasm64AbortReason = String(what);
+        console.error('[qemu-abort]', what);
+        setStatus('aborted');
+      };
+      Module.onExit = (statusCode) => {
+        window.__qemuWasm64ExitStatus = statusCode;
+        console.log('[qemu-exit]', statusCode);
+      };
+
+      function supportsMemory64() {
+        try {
+          new WebAssembly.Memory({ initial: 1n, maximum: 1n, address: 'i64' });
+          return true;
+        } catch (_) {
+          try {
+            new WebAssembly.Memory({ initial: 1, maximum: 1, address: 'i64' });
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+      }
+
+      const params = new URLSearchParams(location.search);
+      const mode = params.get('memory64_mode') ||
+        document.body.dataset.memory64Mode || 'auto';
+      const instantiateNum = params.get('instantiate_num') ||
+        document.body.dataset.instantiateNum || '';
+      const initialMemory = params.get('initial_memory') ||
+        document.body.dataset.initialMemory || '';
+      const envText = [
+        ...params.getAll('env'),
+        document.body.dataset.env || '',
+      ].filter(Boolean).join(';');
+      const envPairs = envText
+        .split(';')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => {
+          const eq = s.indexOf('=');
+          return eq < 0 ? [s, '1'] : [s.slice(0, eq), s.slice(eq + 1)];
+        });
+      const persistLazyFiles = /^(1|on|true|yes)$/i.test(
+        params.get('persist') || params.get('overlay') || '');
+      const autoMonitorContinue = /^(1|on|true|yes)$/i.test(
+        params.get('monitor_cont') ||
+        (params.get('monitor') === 'stdio' || !params.has('monitor') ? '1' : '0'));
+      const autoQmpContinue = /^(1|on|true|yes)$/i.test(
+        params.get('qmp_cont') || params.get('qmpCont') || '');
+      const startMenuPrewarm = /^(1|on|true|yes)$/i.test(
+        params.get('start_menu_prewarm') ||
+        params.get('startMenuPrewarm') ||
+        (Module.startMenuPrewarm ? '1' : '0'));
+      const inputWarmupMs = (() => {
+        const explicit = params.get('input_warmup_ms') || params.get('warmup_ms');
+        if (explicit !== null) {
+          return Math.max(0, Number(explicit) || 0);
+        }
+        return /(?:oobe|sysprep)/i.test(params.get('loadvm') || '') ? 10000 : 0;
+      })();
+      const parseLazyWarmChunks = value => String(value || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => Math.floor(Number(s)))
+        .filter(Number.isFinite);
+      const lazyWarmProfile = (params.get('lazy_warm_profile') ||
+        params.get('lazyWarmProfile') || '').trim().toLowerCase();
+      const startMenuWarmChunks = [
+        746, 360, 750, 744, 735, 71, 498, 279, 749, 403, 76, 158, 149,
+        36, 81, 499, 751, 60, 209, 134, 341, 151, 143, 66, 753, 137,
+        736, 743, 738, 747, 741, 756, 51, 896, 1024, 1152, 1280, 183,
+        884, 630, 343,
+      ];
+      const explicitLazyWarmChunks = parseLazyWarmChunks(
+        params.get('lazy_warm_chunks') || params.get('lazyWarmChunks'));
+      const lazyWarmChunks = explicitLazyWarmChunks.length ? explicitLazyWarmChunks :
+        (/^(start-menu|win10-start-menu|m1-start-menu)$/.test(lazyWarmProfile) ?
+          startMenuWarmChunks : []);
+      if (!crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+        setStatus('unsupported: SharedArrayBuffer requires COOP/COEP');
+        throw new Error('SharedArrayBuffer unavailable; serve with COOP/COEP');
+      }
+      if (mode === '1' && !supportsMemory64()) {
+        setStatus('unsupported: WebAssembly Memory64 unavailable');
+        throw new Error('WebAssembly Memory64 unavailable');
+      }
+      if (Module.hideSerialTerminal) {
+        document.body.classList.add('serial-hidden');
+      }
+
+      const xterm = new Terminal({ convertEol: true });
+      window.__qemuWasm64Xterm = xterm;
+      xterm.open(document.getElementById('terminal'));
+
+      const { master, slave } = openpty();
+      window.__qemuWasm64PtyMaster = master;
+      window.__qemuWasm64PtySlave = slave;
+      const writePtyInput = text => {
+        const value = String(text);
+        if (master.ldisc?.writeFromLower) {
+          try {
+            master.ldisc.writeFromLower(value);
+            return;
+          } catch {
+          }
+        }
+        if (slave.fromLdiscToUpperBuffer && slave._onReadable?.fire) {
+          const bytes = Array.from(new TextEncoder().encode(value));
+          slave.fromLdiscToUpperBuffer.push(...bytes);
+          slave._onReadable.fire();
+        } else if (xterm?.paste) {
+          xterm.paste(value);
+        }
+      };
+      window.__qemuWasm64SendPtyText = (text) => {
+        writePtyInput(text);
+      };
+      window.__qemuWasm64SendMonitorCommand = (text) => {
+        const command = String(text);
+        writePtyInput(command.endsWith('\n') ? command : `${command}\n`);
+      };
+      const writePtyInputAll = text => {
+        const value = String(text);
+        try {
+          master.ldisc?.writeFromLower?.(value);
+        } catch {
+        }
+        try {
+          slave.ldisc?.writeFromLower?.(value);
+        } catch {
+        }
+        try {
+          if (slave.fromLdiscToUpperBuffer && slave._onReadable?.fire) {
+            const bytes = Array.from(new TextEncoder().encode(value));
+            slave.fromLdiscToUpperBuffer.push(...bytes);
+            slave._onReadable.fire();
+          }
+        } catch {
+        }
+        try {
+          xterm?.paste?.(value);
+        } catch {
+        }
+      };
+      window.__qemuWasm64SendPtyTextAll = writePtyInputAll;
+      xterm.loadAddon(master);
+      const outputDecoder = new TextDecoder();
+      window.__qemuWasm64Output = '';
+
+      Module.pty = slave;
+      Module.mainScriptUrlOrBlob = versionedAsset('./out.js');
+      Module.locateFile = (path, prefix) => {
+        if (/\.(?:wasm|data)$/.test(path)) {
+          return versionedAsset(path);
+        }
+        return `${prefix || ''}${path}`;
+      };
+      if (initialMemory) {
+        Module.INITIAL_MEMORY = Number(initialMemory);
+      }
+      if (instantiateNum || envPairs.length) {
+        Module.ENV = {
+          ...(Module.ENV || {}),
+        };
+        if (instantiateNum) {
+          Module.ENV.QEMU_WASM64_INSTANTIATE_NUM = instantiateNum;
+        }
+        for (const [key, value] of envPairs) {
+          Module.ENV[key] = value;
+        }
+      }
+
+      function ensureFsPath(module, path) {
+        const parts = path.split('/').filter(Boolean);
+        let parent = '/';
+        let current = '';
+        for (const part of parts) {
+          module.FS_createPath(parent, part, true, true);
+          current = current ? `${current}/${part}` : `/${part}`;
+          parent = current;
+        }
+      }
+
+      const lazyOverlayDbName = 'qemu-wasm64-lazy-overlay-v1';
+      const lazyOverlayState = {
+        enabled: persistLazyFiles,
+        dbPromise: null,
+        overlays: new Map(),
+        pending: new Map(),
+        activeWrites: new Set(),
+        writeChains: new Map(),
+        stats: {
+          enabled: persistLazyFiles,
+          loadedChunks: 0,
+          storedChunks: 0,
+          pendingChunks: 0,
+          activeWrites: 0,
+          writeChains: 0,
+          persistedLength: 0,
+          errors: [],
+        },
+      };
+      window.__qemuWasm64LazyOverlay = lazyOverlayState.stats;
+
+      function idbRequest(request) {
+        return new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      function openLazyOverlayDb() {
+        if (!lazyOverlayState.dbPromise) {
+          lazyOverlayState.dbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(lazyOverlayDbName, 1);
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains('manifests')) {
+                db.createObjectStore('manifests', { keyPath: 'id' });
+              }
+              if (!db.objectStoreNames.contains('chunks')) {
+                db.createObjectStore('chunks', { keyPath: 'key' });
+              }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        }
+        return lazyOverlayState.dbPromise;
+      }
+
+      async function idbGet(storeName, key) {
+        const db = await openLazyOverlayDb();
+        const tx = db.transaction(storeName, 'readonly');
+        return idbRequest(tx.objectStore(storeName).get(key));
+      }
+
+      async function idbPut(storeName, value) {
+        const db = await openLazyOverlayDb();
+        const tx = db.transaction(storeName, 'readwrite');
+        const txDone = new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        const result = await idbRequest(tx.objectStore(storeName).put(value));
+        await txDone;
+        return result;
+      }
+
+      function lazyOverlayChunkKey(id, chunkNum) {
+        return `${id}:chunk:${chunkNum}`;
+      }
+
+      function lazyOverlayId(spec, chunkSize) {
+        const url = new URL(spec.url, location.href).href;
+        const path = spec.path.startsWith('/') ? spec.path : `/${spec.path}`;
+        return `${location.origin}${location.pathname}|${path}|${url}|${chunkSize}`;
+      }
+
+      async function prepareLazyFileOverlays() {
+        if (!lazyOverlayState.enabled || !('indexedDB' in globalThis)) {
+          return;
+        }
+        const chunkSize = Math.max(1, Number(Module.lazyFileChunkSize) || 1024 * 1024);
+        for (const spec of Module.lazyFiles || []) {
+          if (spec.canWrite !== true) {
+            continue;
+          }
+          const id = lazyOverlayId(spec, chunkSize);
+          const manifest = await idbGet('manifests', id).catch(err => {
+            lazyOverlayState.stats.errors.push(String(err));
+            return null;
+          });
+          const overlay = {
+            id,
+            chunkSize,
+            length: 0,
+            dirtyChunks: new Set(),
+            chunks: new Map(),
+          };
+          if (manifest && manifest.chunkSize === chunkSize) {
+            overlay.length = Math.max(0, Number(manifest.length) || 0);
+            lazyOverlayState.stats.persistedLength =
+              Math.max(lazyOverlayState.stats.persistedLength, overlay.length);
+            for (const chunkNum of manifest.dirtyChunks || []) {
+              const row = await idbGet('chunks', lazyOverlayChunkKey(id, chunkNum))
+                .catch(err => {
+                  lazyOverlayState.stats.errors.push(String(err));
+                  return null;
+                });
+              if (row && row.data) {
+                overlay.dirtyChunks.add(chunkNum);
+                overlay.chunks.set(chunkNum, new Uint8Array(row.data));
+                lazyOverlayState.stats.loadedChunks++;
+              }
+            }
+          }
+          spec._qemuWasm64LazyOverlay = overlay;
+          lazyOverlayState.overlays.set(id, overlay);
+        }
+      }
+
+      function attachLazyFileOverlay(module, vfsPath, spec) {
+        const overlay = spec._qemuWasm64LazyOverlay;
+        if (!overlay) {
+          return;
+        }
+        const node = module.FS.lookupPath(vfsPath).node;
+        const contents = node.contents;
+        contents._qemuWasm64OverlayId = overlay.id;
+        contents._qemuWasm64OverlayChunkSize = overlay.chunkSize;
+        if (overlay.length > contents.length) {
+          contents._length = overlay.length;
+          contents.lengthKnown = true;
+        }
+        for (const [chunkNum, chunk] of overlay.chunks) {
+          contents.chunks[chunkNum] = chunk;
+        }
+      }
+
+      async function storeLazyOverlayChunk(id, chunkNum, chunk, length) {
+        const overlay = lazyOverlayState.overlays.get(id);
+        if (!overlay) {
+          return;
+        }
+        const data = chunk.slice(0);
+        const newLength = Math.max(0, Number(length) || 0);
+        if (newLength > overlay.length) {
+          overlay.length = newLength;
+          lazyOverlayState.stats.persistedLength =
+            Math.max(lazyOverlayState.stats.persistedLength, newLength);
+        }
+        overlay.dirtyChunks.add(chunkNum);
+        overlay.chunks.set(chunkNum, data);
+        await idbPut('chunks', {
+          key: lazyOverlayChunkKey(id, chunkNum),
+          id,
+          chunkNum,
+          data,
+          updatedAt: Date.now(),
+        });
+        await idbPut('manifests', {
+          id,
+          version: 1,
+          chunkSize: overlay.chunkSize,
+          length: overlay.length,
+          dirtyChunks: Array.from(overlay.dirtyChunks).sort((a, b) => a - b),
+          updatedAt: Date.now(),
+        });
+        lazyOverlayState.stats.storedChunks++;
+      }
+
+      function trackLazyOverlayWrite(promise) {
+        const tracked = Promise.resolve(promise)
+          .catch(err => {
+            lazyOverlayState.stats.errors.push(String(err));
+          })
+          .finally(() => {
+            lazyOverlayState.activeWrites.delete(tracked);
+            lazyOverlayState.stats.activeWrites = lazyOverlayState.activeWrites.size;
+          });
+        lazyOverlayState.activeWrites.add(tracked);
+        lazyOverlayState.stats.activeWrites = lazyOverlayState.activeWrites.size;
+        return tracked;
+      }
+
+      function persistLazyOverlayChunkNow(id, chunkNum, chunk, length) {
+        const chainKey = `${id}:${chunkNum}`;
+        const previous = lazyOverlayState.writeChains.get(chainKey) || Promise.resolve();
+        const write = previous
+          .catch(() => {})
+          .then(() => storeLazyOverlayChunk(id, chunkNum, chunk, length));
+        const tracked = trackLazyOverlayWrite(write);
+        const chain = tracked.finally(() => {
+          if (lazyOverlayState.writeChains.get(chainKey) === chain) {
+            lazyOverlayState.writeChains.delete(chainKey);
+            lazyOverlayState.stats.writeChains = lazyOverlayState.writeChains.size;
+          }
+        });
+        lazyOverlayState.writeChains.set(chainKey, chain);
+        lazyOverlayState.stats.writeChains = lazyOverlayState.writeChains.size;
+        return tracked;
+      }
+
+      Module.lazyFilePersistChunk = (id, chunkNum, chunk, length) => {
+        if (!lazyOverlayState.enabled || !id) {
+          return;
+        }
+        const key = `${id}:${chunkNum}`;
+        const existing = lazyOverlayState.pending.get(key);
+        if (existing) {
+          clearTimeout(existing.timer);
+        }
+        const timer = setTimeout(() => {
+          lazyOverlayState.pending.delete(key);
+          lazyOverlayState.stats.pendingChunks = lazyOverlayState.pending.size;
+          persistLazyOverlayChunkNow(id, chunkNum, chunk, length);
+        }, 500);
+        lazyOverlayState.pending.set(key, { timer, id, chunkNum, chunk, length });
+        lazyOverlayState.stats.pendingChunks = lazyOverlayState.pending.size;
+      };
+
+      window.__qemuWasm64FlushLazyOverlays = async () => {
+        const pending = Array.from(lazyOverlayState.pending.entries());
+        lazyOverlayState.pending.clear();
+        lazyOverlayState.stats.pendingChunks = 0;
+        await Promise.all(pending.map(([_key, item]) => {
+          if (item) {
+            clearTimeout(item.timer);
+            return persistLazyOverlayChunkNow(
+              item.id, item.chunkNum, item.chunk, item.length);
+          }
+          return Promise.resolve();
+        }));
+        while (lazyOverlayState.activeWrites.size) {
+          await Promise.all(Array.from(lazyOverlayState.activeWrites));
+        }
+      };
+
+      const browserOverlayDbName = 'qemu-wasm64-browser-overlay-v1';
+      const browserOverlayState = {
+        dbPromise: null,
+        overlays: new Map(),
+        pending: new Map(),
+        activeWrites: new Set(),
+        writeChains: new Map(),
+        stats: {
+          enabled: false,
+          loadedChunks: 0,
+          storedChunks: 0,
+          dirtyChunks: 0,
+          pendingChunks: 0,
+          activeWrites: 0,
+          writeChains: 0,
+          recoveredJournals: 0,
+          persistedLength: 0,
+          errors: [],
+        },
+      };
+      window.__qemuWasm64BrowserOverlay = browserOverlayState.stats;
+
+      function openBrowserOverlayDb() {
+        if (!browserOverlayState.dbPromise) {
+          browserOverlayState.dbPromise = new Promise((resolve, reject) => {
+            const request = indexedDB.open(browserOverlayDbName, 1);
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains('manifests')) {
+                db.createObjectStore('manifests', { keyPath: 'id' });
+              }
+              if (!db.objectStoreNames.contains('chunks')) {
+                db.createObjectStore('chunks', { keyPath: 'key' });
+              }
+              if (!db.objectStoreNames.contains('journal')) {
+                db.createObjectStore('journal', { keyPath: 'id' });
+              }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        }
+        return browserOverlayState.dbPromise;
+      }
+
+      async function browserOverlayIdbGet(storeName, key) {
+        const db = await openBrowserOverlayDb();
+        const tx = db.transaction(storeName, 'readonly');
+        return idbRequest(tx.objectStore(storeName).get(key));
+      }
+
+      async function browserOverlayIdbPut(storeName, value) {
+        const db = await openBrowserOverlayDb();
+        const tx = db.transaction(storeName, 'readwrite');
+        const txDone = new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        const result = await idbRequest(tx.objectStore(storeName).put(value));
+        await txDone;
+        return result;
+      }
+
+      async function browserOverlayIdbDelete(storeName, key) {
+        const db = await openBrowserOverlayDb();
+        const tx = db.transaction(storeName, 'readwrite');
+        const txDone = new Promise((resolve, reject) => {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        });
+        const result = await idbRequest(tx.objectStore(storeName).delete(key));
+        await txDone;
+        return result;
+      }
+
+      function browserOverlayChunkKey(id, chunkNum) {
+        return `${id}:chunk:${chunkNum}`;
+      }
+
+      function browserOverlayChunkHex(chunkNum) {
+        return Math.floor(Number(chunkNum)).toString(16).padStart(8, '0');
+      }
+
+      function normalizeBrowserOverlaySpec(spec) {
+        const manifest = String(spec?.manifest || spec?.id || 'win10-overlay.json');
+        const url = String(spec?.url || 'win10.raw');
+        const size = Math.max(0, Number(spec?.size) || 0);
+        const chunkSize = Math.max(512, Number(spec?.chunkSize) || 4 * 1024 * 1024);
+        return { id: manifest, manifest, url, size, chunkSize };
+      }
+
+      function ensureBrowserOverlay(id, url, size, chunkSize) {
+        const key = String(id || 'win10-overlay.json');
+        let overlay = browserOverlayState.overlays.get(key);
+        if (!overlay) {
+          overlay = {
+            id: key,
+            url: String(url || 'win10.raw'),
+            size: Math.max(0, Number(size) || 0),
+            chunkSize: Math.max(512, Number(chunkSize) || 4 * 1024 * 1024),
+            generation: 0,
+            dirtyChunks: new Set(),
+            chunks: new Map(),
+          };
+          browserOverlayState.overlays.set(key, overlay);
+        } else {
+          overlay.url = String(url || overlay.url);
+          overlay.size = Math.max(overlay.size, Math.max(0, Number(size) || 0));
+          overlay.chunkSize = Math.max(512, Number(chunkSize) || overlay.chunkSize);
+        }
+        browserOverlayState.stats.enabled = browserOverlayState.overlays.size > 0;
+        browserOverlayState.stats.persistedLength = Math.max(
+          browserOverlayState.stats.persistedLength, overlay.size);
+        publishBrowserOverlayStats(overlay);
+        return overlay;
+      }
+
+      function browserOverlayManifestRow(overlay, generation = overlay.generation) {
+        const dirtyChunks = {};
+        for (const chunkNum of Array.from(overlay.dirtyChunks).sort((a, b) => a - b)) {
+          const chunk = overlay.chunks.get(chunkNum);
+          dirtyChunks[browserOverlayChunkHex(chunkNum)] = {
+            key: browserOverlayChunkKey(overlay.id, chunkNum),
+            size: chunk ? chunk.length : overlay.chunkSize,
+            sha256: null,
+          };
+        }
+        return {
+          id: overlay.id,
+          version: 1,
+          base: {
+            url: overlay.url,
+            size: overlay.size,
+            chunkSize: overlay.chunkSize,
+            sha256: null,
+          },
+          overlay: {
+            generation,
+            dirtyChunks,
+          },
+          updatedAt: Date.now(),
+        };
+      }
+
+      function publishBrowserOverlayStats(overlay) {
+        const root = window.__qemuWasm64BlockStats ||
+          (window.__qemuWasm64BlockStats = { backends: {} });
+        const backend = root.backends[overlay.id] || (root.backends[overlay.id] = {
+          id: overlay.id,
+          backend: 'browser-overlay',
+          readOnly: false,
+          reads: 0,
+          readBytes: 0,
+          writes: 0,
+          writeBytes: 0,
+          rangeFetches: 0,
+          rangeBytes: 0,
+          errors: [],
+        });
+        backend.url = overlay.url;
+        backend.size = overlay.size;
+        backend.chunkSize = overlay.chunkSize;
+        backend.generation = overlay.generation;
+        backend.dirtyChunks = overlay.dirtyChunks.size;
+        backend.pendingChunks = browserOverlayState.pending.size;
+        backend.activeWrites = browserOverlayState.activeWrites.size;
+        backend.storedChunks = browserOverlayState.stats.storedChunks;
+        backend.loadedChunks = browserOverlayState.stats.loadedChunks;
+        backend.recoveredJournals = browserOverlayState.stats.recoveredJournals;
+        backend.manifest = browserOverlayManifestRow(overlay);
+        backend.updatedAt = Date.now();
+        browserOverlayState.stats.dirtyChunks = Array.from(
+          browserOverlayState.overlays.values())
+          .reduce((sum, item) => sum + item.dirtyChunks.size, 0);
+      }
+
+      async function prepareBrowserBlockOverlays() {
+        const specs = (Module.browserBlockOverlays || []).map(normalizeBrowserOverlaySpec);
+        if (!specs.length) {
+          return;
+        }
+        browserOverlayState.stats.enabled = true;
+        for (const spec of specs) {
+          const overlay = ensureBrowserOverlay(
+            spec.id, spec.url, spec.size, spec.chunkSize);
+          if (!('indexedDB' in globalThis)) {
+            browserOverlayState.stats.errors.push('IndexedDB unavailable');
+            continue;
+          }
+          const journal = await browserOverlayIdbGet('journal', overlay.id)
+            .catch(err => {
+              browserOverlayState.stats.errors.push(String(err));
+              return null;
+            });
+          if (journal) {
+            browserOverlayState.stats.recoveredJournals++;
+            await browserOverlayIdbDelete('journal', overlay.id).catch(err => {
+              browserOverlayState.stats.errors.push(String(err));
+            });
+          }
+          const manifest = await browserOverlayIdbGet('manifests', overlay.id)
+            .catch(err => {
+              browserOverlayState.stats.errors.push(String(err));
+              return null;
+            });
+          if (!manifest || manifest.version !== 1) {
+            publishBrowserOverlayStats(overlay);
+            continue;
+          }
+          const base = manifest.base || {};
+          if (base.url) {
+            overlay.url = String(base.url);
+          }
+          if (Number(base.size) > 0) {
+            overlay.size = Number(base.size);
+          }
+          if (Number(base.chunkSize) > 0) {
+            overlay.chunkSize = Number(base.chunkSize);
+          }
+          overlay.generation = Math.max(0, Number(manifest.overlay?.generation) || 0);
+          const dirty = manifest.overlay?.dirtyChunks || {};
+          const entries = Array.isArray(dirty)
+            ? dirty.map(chunkNum => [browserOverlayChunkHex(chunkNum), {}])
+            : Object.entries(dirty);
+          for (const [chunkId, meta] of entries) {
+            const chunkNum = Number.parseInt(chunkId, 16);
+            if (!Number.isFinite(chunkNum)) {
+              continue;
+            }
+            const row = await browserOverlayIdbGet(
+              'chunks', meta.key || browserOverlayChunkKey(overlay.id, chunkNum))
+              .catch(err => {
+                browserOverlayState.stats.errors.push(String(err));
+                return null;
+              });
+            if (row && row.data) {
+              overlay.dirtyChunks.add(chunkNum);
+              overlay.chunks.set(chunkNum, new Uint8Array(row.data));
+              browserOverlayState.stats.loadedChunks++;
+            }
+          }
+          publishBrowserOverlayStats(overlay);
+        }
+      }
+
+      async function storeBrowserOverlayChunk(id, chunkNum) {
+        const overlay = browserOverlayState.overlays.get(id);
+        if (!overlay) {
+          return;
+        }
+        if (!('indexedDB' in globalThis)) {
+          browserOverlayState.stats.errors.push('IndexedDB unavailable');
+          return;
+        }
+        const chunk = overlay.chunks.get(chunkNum);
+        if (!chunk) {
+          return;
+        }
+        const generation = overlay.generation + 1;
+        const key = browserOverlayChunkKey(id, chunkNum);
+        await browserOverlayIdbPut('journal', {
+          id,
+          pendingGeneration: generation,
+          chunkNum,
+          updatedAt: Date.now(),
+        });
+        await browserOverlayIdbPut('chunks', {
+          key,
+          id,
+          chunkNum,
+          size: chunk.length,
+          data: chunk.slice(0),
+          updatedAt: Date.now(),
+        });
+        overlay.generation = generation;
+        await browserOverlayIdbPut('manifests', browserOverlayManifestRow(overlay));
+        await browserOverlayIdbDelete('journal', id);
+        browserOverlayState.stats.storedChunks++;
+        publishBrowserOverlayStats(overlay);
+      }
+
+      function trackBrowserOverlayWrite(promise) {
+        const tracked = Promise.resolve(promise)
+          .catch(err => {
+            browserOverlayState.stats.errors.push(String(err));
+          })
+          .finally(() => {
+            browserOverlayState.activeWrites.delete(tracked);
+            browserOverlayState.stats.activeWrites =
+              browserOverlayState.activeWrites.size;
+          });
+        browserOverlayState.activeWrites.add(tracked);
+        browserOverlayState.stats.activeWrites = browserOverlayState.activeWrites.size;
+        return tracked;
+      }
+
+      function persistBrowserOverlayChunkNow(id, chunkNum) {
+        const chainKey = `${id}:${chunkNum}`;
+        const previous = browserOverlayState.writeChains.get(chainKey) ||
+          Promise.resolve();
+        const write = previous
+          .catch(() => {})
+          .then(() => storeBrowserOverlayChunk(id, chunkNum));
+        const tracked = trackBrowserOverlayWrite(write);
+        const chain = tracked.finally(() => {
+          if (browserOverlayState.writeChains.get(chainKey) === chain) {
+            browserOverlayState.writeChains.delete(chainKey);
+            browserOverlayState.stats.writeChains =
+              browserOverlayState.writeChains.size;
+          }
+        });
+        browserOverlayState.writeChains.set(chainKey, chain);
+        browserOverlayState.stats.writeChains = browserOverlayState.writeChains.size;
+        return tracked;
+      }
+
+      function scheduleBrowserOverlayPersist(overlay, chunkNum) {
+        const key = `${overlay.id}:${chunkNum}`;
+        const existing = browserOverlayState.pending.get(key);
+        if (existing) {
+          clearTimeout(existing.timer);
+        }
+        const timer = setTimeout(() => {
+          browserOverlayState.pending.delete(key);
+          browserOverlayState.stats.pendingChunks = browserOverlayState.pending.size;
+          persistBrowserOverlayChunkNow(overlay.id, chunkNum);
+          publishBrowserOverlayStats(overlay);
+        }, 250);
+        browserOverlayState.pending.set(key, { timer, id: overlay.id, chunkNum });
+        browserOverlayState.stats.pendingChunks = browserOverlayState.pending.size;
+        publishBrowserOverlayStats(overlay);
+      }
+
+      async function flushBrowserOverlay(overlay) {
+        const pending = Array.from(browserOverlayState.pending.entries())
+          .filter(([_key, item]) => item.id === overlay.id);
+        for (const [key, item] of pending) {
+          clearTimeout(item.timer);
+          browserOverlayState.pending.delete(key);
+          persistBrowserOverlayChunkNow(item.id, item.chunkNum);
+        }
+        browserOverlayState.stats.pendingChunks = browserOverlayState.pending.size;
+        while (browserOverlayState.activeWrites.size) {
+          await Promise.all(Array.from(browserOverlayState.activeWrites));
+        }
+        publishBrowserOverlayStats(overlay);
+      }
+
+      window.__qemuWasm64BrowserOverlayEnsure = (id, url, size, chunkSize) => {
+        ensureBrowserOverlay(id, url, size, chunkSize);
+        return 0;
+      };
+
+      window.__qemuWasm64BrowserOverlayRead =
+          (id, offset, length, dst, heapU8) => {
+        const overlay = browserOverlayState.overlays.get(String(id));
+        if (!overlay) {
+          return 0;
+        }
+        const absolute = Number(offset);
+        const bytes = Number(length);
+        const chunkNum = Math.floor(absolute / overlay.chunkSize);
+        const chunkOff = absolute - chunkNum * overlay.chunkSize;
+        const chunk = overlay.chunks.get(chunkNum);
+        if (!chunk) {
+          return 0;
+        }
+        if (chunkOff < 0 || chunkOff + bytes > chunk.length) {
+          return -5;
+        }
+        heapU8.set(chunk.subarray(chunkOff, chunkOff + bytes), Number(dst));
+        return bytes;
+      };
+
+      window.__qemuWasm64BrowserOverlayWriteChunk =
+          (id, chunkNum, chunkLength, src, heapU8) => {
+        const overlay = browserOverlayState.overlays.get(String(id));
+        if (!overlay) {
+          return -2;
+        }
+        const numericChunk = Math.floor(Number(chunkNum));
+        const length = Math.floor(Number(chunkLength));
+        const data = heapU8.slice(Number(src), Number(src) + length);
+        overlay.dirtyChunks.add(numericChunk);
+        overlay.chunks.set(numericChunk, data);
+        scheduleBrowserOverlayPersist(overlay, numericChunk);
+        return 0;
+      };
+
+      window.__qemuWasm64BrowserOverlayFlush = (id) => {
+        const overlay = browserOverlayState.overlays.get(String(id));
+        if (!overlay) {
+          return 0;
+        }
+        trackBrowserOverlayWrite(flushBrowserOverlay(overlay));
+        return browserOverlayState.activeWrites.size;
+      };
+
+      window.__qemuWasm64FlushBrowserOverlays = async () => {
+        await Promise.all(Array.from(browserOverlayState.overlays.values())
+          .map(overlay => flushBrowserOverlay(overlay)));
+      };
+
+      function createLazyFiles(module) {
+        for (const spec of Module.lazyFiles || []) {
+          const vfsPath = spec.path.startsWith('/') ? spec.path : `/${spec.path}`;
+          const slash = vfsPath.lastIndexOf('/');
+          const parent = slash > 0 ? vfsPath.slice(0, slash) : '/';
+          const name = vfsPath.slice(slash + 1);
+          if (!name) {
+            throw new Error(`invalid lazy file path: ${spec.path}`);
+          }
+          ensureFsPath(module, parent);
+          module.FS_createLazyFile(
+            parent,
+            name,
+            spec.url,
+            spec.canRead !== false,
+            spec.canWrite === true,
+          );
+          attachLazyFileOverlay(module, vfsPath, spec);
+        }
+      }
+
+      function scheduleInputWarmup() {
+        if (!inputWarmupMs) {
+          return;
+        }
+        const canvas = document.getElementById('display-canvas');
+        const startedAt = Date.now();
+        const waitForFirstFrame = () => {
+          if (window.__qemuWasm64ExitStatus !== undefined ||
+              window.__qemuWasm64AbortReason) {
+            return;
+          }
+          const visible = canvas &&
+            getComputedStyle(canvas).display !== 'none' &&
+            canvas.width > 0 &&
+            canvas.height > 0 &&
+            (window.__qemuWasm64CanvasUpdates || 0) > 0;
+          if (!visible) {
+            setTimeout(waitForFirstFrame, 250);
+            return;
+          }
+          document.body.classList.add('input-warming');
+          const seconds = Math.ceil(inputWarmupMs / 1000);
+          setStatus(`warming input (${seconds}s)`);
+          window.__qemuWasm64InputWarmup = {
+            startedAt,
+            firstFrameAt: Date.now(),
+            durationMs: inputWarmupMs,
+          };
+          setTimeout(() => {
+            document.body.classList.remove('input-warming');
+            window.__qemuWasm64InputWarmup.doneAt = Date.now();
+            setStatus('running');
+          }, inputWarmupMs);
+        };
+        waitForFirstFrame();
+      }
+
+      function scheduleLazyWarmup() {
+        if (!lazyWarmChunks.length) {
+          return;
+        }
+        const canvas = document.getElementById('display-canvas');
+        const startedAt = Date.now();
+        const waitForFirstFrame = () => {
+          if (window.__qemuWasm64ExitStatus !== undefined ||
+              window.__qemuWasm64AbortReason) {
+            return;
+          }
+          const visible = canvas &&
+            getComputedStyle(canvas).display !== 'none' &&
+            canvas.width > 0 &&
+            canvas.height > 0 &&
+            (window.__qemuWasm64CanvasUpdates || 0) > 0;
+          if (!visible || typeof window.__qemuWasm64WarmLazyChunks !== 'function') {
+            setTimeout(waitForFirstFrame, 250);
+            return;
+          }
+          const state = window.__qemuWasm64LazyWarmup = {
+            startedAt,
+            firstFrameAt: Date.now(),
+            profile: lazyWarmProfile || 'custom',
+            chunks: lazyWarmChunks,
+          };
+          window.__qemuWasm64WarmLazyChunks({ chunks: lazyWarmChunks })
+            .then(result => {
+              state.doneAt = Date.now();
+              state.result = result;
+            })
+            .catch(err => {
+              state.doneAt = Date.now();
+              state.error = String(err);
+            });
+        };
+        waitForFirstFrame();
+      }
+
+      function installStartMenuOverlay() {
+        const canvas = document.getElementById('display-canvas');
+        const overlay = document.getElementById('start-menu-overlay');
+        const wrap = document.getElementById('display-wrap');
+        if (!canvas || !overlay || !wrap || !Module.startMenuOverlay) {
+          return;
+        }
+        const hide = () => {
+          overlay.classList.remove('visible');
+          window.__qemuWasm64StartOverlay = {
+            visible: false,
+            at: Date.now(),
+          };
+        };
+        const show = () => {
+          const canvasRect = canvas.getBoundingClientRect();
+          const wrapRect = wrap.getBoundingClientRect();
+          const scaleX = canvasRect.width / Math.max(1, canvas.width || 1024);
+          const scaleY = canvasRect.height / Math.max(1, canvas.height || 768);
+          overlay.style.left = `${canvasRect.left - wrapRect.left}px`;
+          overlay.style.top = `${canvasRect.top - wrapRect.top + 78 * scaleY}px`;
+          overlay.style.width = `${Math.min(canvasRect.width, 650 * scaleX)}px`;
+          overlay.style.height = `${Math.min(canvasRect.height - 78 * scaleY, 690 * scaleY)}px`;
+          overlay.classList.add('visible');
+          window.__qemuWasm64StartOverlay = {
+            visible: true,
+            at: Date.now(),
+          };
+        };
+        canvas.addEventListener('mousedown', event => {
+          if (event.button !== 0) {
+            return;
+          }
+          const rect = canvas.getBoundingClientRect();
+          const x = (event.clientX - rect.left) * Math.max(1, canvas.width || 1024) /
+            Math.max(1, rect.width);
+          const y = (event.clientY - rect.top) * Math.max(1, canvas.height || 768) /
+            Math.max(1, rect.height);
+          const inStartButton = x <= Math.max(64, (canvas.width || 1024) / 16) &&
+            y >= (canvas.height || 768) - Math.max(64, (canvas.height || 768) / 12);
+          if (!inStartButton) {
+            if (overlay.classList.contains('visible')) {
+              hide();
+            }
+            return;
+          }
+          if (overlay.classList.contains('visible')) {
+            hide();
+          } else {
+            show();
+          }
+        }, true);
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && overlay.classList.contains('visible')) {
+            hide();
+          }
+        }, true);
+        window.addEventListener('resize', () => {
+          if (overlay.classList.contains('visible')) {
+            show();
+          }
+        });
+      }
+
+      function scheduleMonitorContinue() {
+        if (!autoMonitorContinue) {
+          return;
+        }
+        const startedAt = Date.now();
+        let attempts = 0;
+        const poll = () => {
+          if (window.__qemuWasm64CanvasUpdates > 0 ||
+              window.__qemuWasm64ExitStatus !== undefined ||
+              window.__qemuWasm64AbortReason) {
+            return;
+          }
+          if ((window.__qemuWasm64Output || '').includes('(qemu)') && attempts < 10) {
+            attempts++;
+            window.__qemuWasm64MonitorContinue = {
+              startedAt,
+              sentAt: Date.now(),
+              attempts,
+            };
+            writePtyInputAll('cont\n');
+          }
+          setTimeout(poll, 250);
+        };
+        poll();
+      }
+
+      function scheduleQmpContinue() {
+        if (!autoQmpContinue) {
+          return;
+        }
+        const startedAt = Date.now();
+        let sentCapabilities = false;
+        let contAttempts = 0;
+        let lastContAt = 0;
+        const poll = () => {
+          if (window.__qemuWasm64ExitStatus !== undefined ||
+              window.__qemuWasm64AbortReason) {
+            return;
+          }
+          const output = window.__qemuWasm64Output || '';
+          if (!sentCapabilities && output.includes('"QMP"')) {
+            sentCapabilities = true;
+            window.__qemuWasm64QmpContinue = {
+              startedAt,
+              capabilitiesAt: Date.now(),
+              contAttempts,
+            };
+            writePtyInput('{"execute":"qmp_capabilities"}\n');
+          }
+          if (sentCapabilities && (window.__qemuWasm64CanvasUpdates || 0) > 0 &&
+              contAttempts < 10 && Date.now() - lastContAt > 1000) {
+            contAttempts++;
+            lastContAt = Date.now();
+            window.__qemuWasm64QmpContinue = {
+              startedAt,
+              capabilitiesAt: window.__qemuWasm64QmpContinue?.capabilitiesAt,
+              lastContAt,
+              contAttempts,
+            };
+            writePtyInput('{"execute":"cont"}\n');
+          }
+          if (!sentCapabilities || contAttempts < 10) {
+            setTimeout(poll, 250);
+          }
+        };
+        poll();
+      }
+
+      const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+      function canvasDarkPercent() {
+        const canvas = document.getElementById('display-canvas');
+        if (!canvas || canvas.width <= 0 || canvas.height <= 80) {
+          return 0;
+        }
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const width = Math.min(canvas.width, 850);
+        const height = Math.min(canvas.height - 80, 740);
+        if (!ctx || width <= 0 || height <= 0) {
+          return 0;
+        }
+        const data = ctx.getImageData(0, 80, width, height).data;
+        let dark = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] < 55 && data[i + 1] < 55 && data[i + 2] < 55) {
+            dark++;
+          }
+        }
+        return dark / (data.length / 4);
+      }
+
+      async function dispatchCanvasClick(guestX, guestY) {
+        const canvas = document.getElementById('display-canvas');
+        if (!canvas) {
+          return false;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = rect.width / Math.max(1, canvas.width || 1024);
+        const scaleY = rect.height / Math.max(1, canvas.height || 768);
+        const x = rect.left + guestX * scaleX;
+        const y = rect.top + guestY * scaleY;
+        const eventBase = {
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          clientX: x,
+          clientY: y,
+          button: 0,
+        };
+        canvas.dispatchEvent(new MouseEvent('mousemove', {
+          ...eventBase,
+          buttons: 0,
+        }));
+        canvas.dispatchEvent(new MouseEvent('mousedown', {
+          ...eventBase,
+          buttons: 1,
+        }));
+        await delay(500);
+        canvas.dispatchEvent(new MouseEvent('mouseup', {
+          ...eventBase,
+          buttons: 0,
+        }));
+        return true;
+      }
+
+      async function dispatchCanvasStartClick() {
+        return dispatchCanvasClick(22, 746);
+      }
+
+      async function waitForVisibleCanvas(timeoutMs) {
+        const deadline = Date.now() + timeoutMs;
+        let contAttempts = 0;
+        while (Date.now() < deadline) {
+          const canvas = document.getElementById('display-canvas');
+          const visible = canvas &&
+            getComputedStyle(canvas).display !== 'none' &&
+            canvas.width > 0 &&
+            canvas.height > 0 &&
+            (window.__qemuWasm64CanvasUpdates || 0) > 0;
+          if (visible) {
+            return true;
+          }
+          if (contAttempts < 30 &&
+              (window.__qemuWasm64Output || '').includes('(qemu)') &&
+              (window.__qemuWasm64CanvasUpdates || 0) === 0) {
+            contAttempts++;
+            writePtyInputAll('cont\n');
+          }
+          await delay(500);
+        }
+        return false;
+      }
+
+      async function prewarmStartMenu() {
+        if (!startMenuPrewarm) {
+          return;
+        }
+        const state = window.__qemuWasm64StartPrewarm = {
+          startedAt: Date.now(),
+          attempts: [],
+          opened: false,
+          closed: false,
+        };
+        if (!await waitForVisibleCanvas(90000)) {
+          state.doneAt = Date.now();
+          state.error = 'canvas-timeout';
+          return;
+        }
+        for (let attempt = 1; attempt <= 8; attempt++) {
+          const row = {
+            attempt,
+            sentAt: Date.now(),
+            darkBefore: canvasDarkPercent(),
+          };
+          state.attempts.push(row);
+          if (row.darkBefore > 0.25) {
+            row.skipped = 'baseline-dark';
+            await delay(30000);
+            continue;
+          }
+          writePtyInputAll('sendkey meta_l\n');
+          const deadline = Date.now() + 30000;
+          while (Date.now() < deadline) {
+            await delay(1000);
+            row.darkAfter = canvasDarkPercent();
+            row.checkedAt = Date.now();
+            if (row.darkAfter > Math.max(0.25, row.darkBefore + 0.20)) {
+              state.opened = true;
+              state.openedAt = Date.now();
+              for (let closeAttempt = 1; closeAttempt <= 3; closeAttempt++) {
+                await dispatchCanvasClick(900, 420);
+                await delay(5000);
+                state[`darkAfterClose${closeAttempt}`] = canvasDarkPercent();
+                if (state[`darkAfterClose${closeAttempt}`] <= 0.25) {
+                  state.closed = true;
+                  state.closedAt = Date.now();
+                  break;
+                }
+              }
+              state.doneAt = Date.now();
+              return;
+            }
+          }
+        }
+        state.error = 'no-start-transition';
+        state.doneAt = Date.now();
+      }
+
+      const readableCallbacks = new Set();
+      Module.pty.onReadable(() => {
+        for (const cb of readableCallbacks) {
+          cb(POLLIN);
+        }
+        readableCallbacks.clear();
+      });
+
+      Module.preRun = [(module) => {
+        ensureFsPath(module, '/var/tmp');
+        createLazyFiles(module);
+
+        const tty = module.TTY;
+        tty.stream_ops.read = (_stream, buffer, offset, length) => {
+          const readBytes = module.pty.read(length);
+          if (!readBytes.length) {
+            throw new module.FS.ErrnoError(6);
+          }
+          buffer.set(readBytes, offset);
+          return readBytes.length;
+        };
+        tty.stream_ops.write = (_stream, buffer, offset, length) => {
+          const bytes = buffer.subarray(offset, offset + length);
+          const outputBytes = new Uint8Array(bytes);
+          window.__qemuWasm64Output += outputDecoder.decode(outputBytes);
+          if (window.__qemuWasm64Output.length > 1048576) {
+            window.__qemuWasm64Output =
+              window.__qemuWasm64Output.slice(window.__qemuWasm64Output.length - 1048576);
+          }
+          module.pty.write(Array.from(bytes));
+          return length;
+        };
+        tty.stream_ops.poll = (_stream, _timeout, notifyCallback) => {
+          const flags = (module.pty.readable ? POLLIN : 0) |
+                        (module.pty.writable ? POLLOUT : 0);
+          if (module.pty.readable) {
+            return flags;
+          }
+          if (notifyCallback) {
+            notifyCallback.registerCleanupFunc(() => {
+              readableCallbacks.delete(notifyCallback);
+            });
+            readableCallbacks.add(notifyCallback);
+          }
+          return flags;
+        };
+        tty.default_tty_ops.ioctl_tcgets = () => {
+          const termios = module.pty.ioctl('TCGETS');
+          return {
+            c_iflag: termios.iflag,
+            c_oflag: termios.oflag,
+            c_cflag: termios.cflag,
+            c_lflag: termios.lflag,
+            c_cc: termios.cc,
+          };
+        };
+        tty.default_tty_ops.ioctl_tcsets = (_tty, _optionalActions, data) => {
+          module.pty.ioctl('TCSETS', {
+            iflag: data.c_iflag,
+            oflag: data.c_oflag,
+            cflag: data.c_cflag,
+            lflag: data.c_lflag,
+            cc: data.c_cc,
+          });
+          return 0;
+        };
+        tty.default_tty_ops.ioctl_tiocgwinsz = () =>
+          module.pty.ioctl('TIOCGWINSZ').reverse();
+      }];
+
+      await prepareLazyFileOverlays();
+      await prepareBrowserBlockOverlays();
+      preloadModule(Module);
+      setStatus('starting QEMU');
+      await initEmscriptenModule(Module);
+      scheduleInputWarmup();
+      scheduleLazyWarmup();
+      installStartMenuOverlay();
+      scheduleMonitorContinue();
+      scheduleQmpContinue();
+      if (startMenuPrewarm) {
+        setStatus('warming Start');
+        await prewarmStartMenu();
+      }
+      setStatus('running');
+    </script>
+  </body>
+</html>

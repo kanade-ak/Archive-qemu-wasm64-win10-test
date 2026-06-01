@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec /emsdk/upstream/emscripten/em++ -m64 -sMEMORY64=1 "$@"

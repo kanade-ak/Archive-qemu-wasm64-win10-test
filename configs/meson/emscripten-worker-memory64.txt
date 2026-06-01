@@ -1,0 +1,16 @@
+[properties]
+qemu_emscripten_worker_runtime = true
+
+[built-in options]
+# Dedicated Worker runtime profile for the wasm64 browser VM.
+#
+# This intentionally omits -pthread and -sPROXY_TO_PTHREAD.  QEMU runs as a
+# normal wasm instance inside one dedicated Web Worker; disk and migration I/O
+# are provided by explicit worker bridges instead of Emscripten pthread proxying
+# or the JS filesystem hot path.  FORCE_FILESYSTEM is kept only for small
+# firmware assets that are staged into MEMFS before qemu_init().
+c_args = []
+cpp_args = []
+objc_args = []
+c_link_args = ['-sENVIRONMENT=worker','-sMODULARIZE=1','-sEXPORT_ES6=1','-sWASM_BIGINT','-sALLOW_TABLE_GROWTH','-sINITIAL_MEMORY=4295032832','-sMAXIMUM_MEMORY=4295032832','-sASYNCIFY=1','-sASYNCIFY_STACK_SIZE=4194304','-sFORCE_FILESYSTEM','-sASYNCIFY_IMPORTS=qemu_js_sleep,qemu_js_fetch_range,qemu_js_overlay_flush,qemu_js_migration_read,ffi_call_js','-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS']
+cpp_link_args = ['-sENVIRONMENT=worker','-sMODULARIZE=1','-sEXPORT_ES6=1','-sWASM_BIGINT','-sALLOW_TABLE_GROWTH','-sINITIAL_MEMORY=4295032832','-sMAXIMUM_MEMORY=4295032832','-sASYNCIFY=1','-sASYNCIFY_STACK_SIZE=4194304','-sFORCE_FILESYSTEM','-sASYNCIFY_IMPORTS=qemu_js_sleep,qemu_js_fetch_range,qemu_js_overlay_flush,qemu_js_migration_read,ffi_call_js','-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS']

@@ -1,0 +1,64 @@
+src/libpcre2_8_la-pcre2_match.lo: src/pcre2_match.c src/config.h \
+  src/pcre2_internal.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/ctype.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/features.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/bits/alltypes.h \
+  /emsdk/upstream/lib/clang/21/include/limits.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/limits.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/bits/limits.h \
+  /emsdk/upstream/lib/clang/21/include/stddef.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/stddef.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_header_macro.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_ptrdiff_t.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_size_t.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_wchar_t.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_null.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_max_align_t.h \
+  /emsdk/upstream/lib/clang/21/include/__stddef_offsetof.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/stdio.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/wasi/api.h \
+  /emsdk/upstream/lib/clang/21/include/stdint.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/stdint.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/bits/stdint.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/compat/stdlib.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/stdlib.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/alloca.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/compat/string.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/string.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/strings.h src/pcre2.h \
+  /emsdk/upstream/lib/clang/21/include/inttypes.h \
+  /emsdk/upstream/emscripten/cache/sysroot/include/inttypes.h \
+  src/pcre2_ucp.h src/pcre2_intmodedep.h
+src/config.h:
+src/pcre2_internal.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/ctype.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/features.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/bits/alltypes.h:
+/emsdk/upstream/lib/clang/21/include/limits.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/limits.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/bits/limits.h:
+/emsdk/upstream/lib/clang/21/include/stddef.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/stddef.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_header_macro.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_ptrdiff_t.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_size_t.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_wchar_t.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_null.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_max_align_t.h:
+/emsdk/upstream/lib/clang/21/include/__stddef_offsetof.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/stdio.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/wasi/api.h:
+/emsdk/upstream/lib/clang/21/include/stdint.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/stdint.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/bits/stdint.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/compat/stdlib.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/stdlib.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/alloca.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/compat/string.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/string.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/strings.h:
+src/pcre2.h:
+/emsdk/upstream/lib/clang/21/include/inttypes.h:
+/emsdk/upstream/emscripten/cache/sysroot/include/inttypes.h:
+src/pcre2_ucp.h:
+src/pcre2_intmodedep.h:

@@ -1,0 +1,534 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>QEMU wasm64 worker runtime</title>
+    <style>
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: #0b0d10;
+        color: #e9edf2;
+        font: 14px/1.45 system-ui, sans-serif;
+      }
+      #app {
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      #toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: 1px solid #28313a;
+        background: #151a20;
+      }
+      #state {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        color: #b9c6d3;
+      }
+      #display-shell {
+        min-width: 0;
+        min-height: 0;
+        display: none;
+        place-items: center;
+        overflow: hidden;
+        padding: 12px;
+      }
+      #display-frame {
+        width: min(100%, calc((100vh - 65px) * var(--display-aspect)));
+        max-height: 100%;
+        aspect-ratio: var(--display-aspect);
+        background: #000;
+      }
+      #display {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #000;
+        image-rendering: pixelated;
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+      #log {
+        margin: 0;
+        padding: 12px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: 12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="toolbar">
+        <strong>worker runtime</strong>
+        <span id="state">initializing</span>
+      </div>
+      <main id="display-shell">
+        <div id="display-frame">
+          <canvas id="display" tabindex="0"></canvas>
+        </div>
+      </main>
+      <pre id="log"></pre>
+    </div>
+    <script type="module">
+      const params = new URLSearchParams(location.search);
+      const stateEl = document.getElementById('state');
+      const logEl = document.getElementById('log');
+      const displayShell = document.getElementById('display-shell');
+      const displayFrame = document.getElementById('display-frame');
+      const display = document.getElementById('display');
+      const rawArgs = params.getAll('arg');
+      const worker = new Worker(new URL('./vm-worker.js', import.meta.url), {
+        type: 'module',
+      });
+      window.__qemuWasm64Worker = worker;
+
+      function parseAspect(value) {
+        const raw = String(value || '16:9').trim();
+        const pair = raw.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+        if (pair) {
+          const w = Number(pair[1]);
+          const h = Number(pair[2]);
+          if (w > 0 && h > 0) {
+            return w / h;
+          }
+        }
+        const number = Number(raw);
+        return Number.isFinite(number) && number > 0 ? number : 16 / 9;
+      }
+      displayFrame.style.setProperty(
+        '--display-aspect',
+        String(parseAspect(params.get('display_aspect'))));
+
+      const mirror = {
+        ready: false,
+        exited: false,
+        exitCode: null,
+        status: 'initializing',
+        messages: [],
+        stdout: '',
+        stderr: '',
+        serial: '',
+        qmp: '',
+        errors: [],
+        display: { width: 0, height: 0, updates: 0 },
+        stats: {},
+      };
+      window.__qemuWasm64WorkerRuntime = mirror;
+
+      function boolParam(name, fallback = false) {
+        const value = params.get(name);
+        if (value === null) {
+          return fallback;
+        }
+        return /^(1|on|true|yes)$/i.test(value);
+      }
+
+      function mbParam(name, fallbackMb) {
+        const value = Number(params.get(name) || fallbackMb);
+        return Math.max(1, value) * 1024 * 1024;
+      }
+
+      function hasVmParams() {
+        return [
+          'disk_backend',
+          'disk_url',
+          'incoming_backend',
+          'incoming_url',
+          'qmp_cont',
+          'display',
+        ].some(name => params.has(name));
+      }
+
+      function buildDriveArg() {
+        const backend = params.get('disk_backend') || '';
+        if (!backend) {
+          return null;
+        }
+
+        const diskUrl = params.get('disk_url') || 'win10.raw';
+        const diskSize = params.get('disk_size') || '34359738368';
+        const format = params.get('drive_format') || 'raw';
+        const chunk = mbParam('block_chunk_mb', 4);
+        const browserHttpBackend = /^(browser-http|http)$/i.test(backend);
+        const snapshot = params.has('snapshot') ?
+          boolParam('snapshot', false) : browserHttpBackend;
+        const cache = params.get('drive_cache') || 'unsafe';
+        const readOnly = boolParam('drive_readonly', false);
+        let file;
+
+        if (browserHttpBackend) {
+          const async = boolParam('block_async', true) ? 'on' : 'off';
+          file = `browser-http:url=${diskUrl};size=${diskSize};chunk=${chunk};async=${async}`;
+        } else if (/^(browser-overlay|overlay)$/i.test(backend)) {
+          const manifest = params.get('overlay_manifest') || 'win10-overlay.json';
+          const fields = [
+            `manifest=${manifest}`,
+            `url=${diskUrl}`,
+            `size=${diskSize}`,
+            `chunk=${chunk}`,
+          ];
+          for (const [param, field] of [
+            ['overlay_store', 'store'],
+            ['overlay_opfs_preopen', 'opfs_preopen'],
+            ['overlay_opfs_limit', 'opfs_limit'],
+          ]) {
+            if (params.has(param)) {
+              fields.push(`${field}=${params.get(param)}`);
+            }
+          }
+          file = `browser-overlay:${fields.join(';')}`;
+        } else {
+          file = diskUrl;
+        }
+
+        return [
+          `file=${file}`,
+          `format=${format}`,
+          'if=ide',
+          `cache=${cache}`,
+          readOnly ? 'readonly=on' : '',
+          snapshot ? 'snapshot=on' : '',
+        ].filter(Boolean).join(',');
+      }
+
+      function buildIncomingArg() {
+        const incoming = params.get('incoming') || '';
+        if (incoming) {
+          return incoming;
+        }
+        if (!/^(browser-http|http)$/i.test(params.get('incoming_backend') || '')) {
+          return null;
+        }
+        const url = params.get('incoming_url');
+        const size = params.get('incoming_size');
+        if (!url || !size) {
+          return null;
+        }
+        const chunk = mbParam('incoming_chunk_mb', 16);
+        return `file:browser-http:url=${url};size=${size};chunk=${chunk};async=on`;
+      }
+
+      function buildArgs() {
+        if (rawArgs.length) {
+          return rawArgs;
+        }
+        if (!hasVmParams()) {
+          return ['-version'];
+        }
+
+        const args = [
+          '-display', params.get('display') || 'browser-canvas',
+          '-m', params.get('memory') || '2048M',
+          '-machine', params.get('machine') || 'pc-i440fx-8.2',
+          '-accel', params.get('accel') || 'tcg,tb-size=500',
+          '-cpu', params.get('cpu') || 'qemu64,+sse2,+nx,+lahf-lm,+cx16',
+          '-smp', params.get('smp') || '1',
+          '-nic', params.get('nic') || 'none',
+          '-rtc', params.get('rtc') || 'base=localtime',
+          '-boot', params.get('boot') || 'order=c,menu=on,strict=off',
+          '-vga', params.get('vga') || 'std',
+        ];
+        if ((params.get('input') || 'usb') !== 'ps2') {
+          args.push('-device', 'qemu-xhci');
+          args.push('-device', 'usb-kbd');
+          args.push('-device', 'usb-tablet');
+        }
+        if (params.has('bios')) {
+          args.push('-bios', params.get('bios'));
+        }
+        if (params.has('icount')) {
+          args.push('-icount', params.get('icount'));
+        }
+
+        const drive = buildDriveArg();
+        if (drive) {
+          args.push('-drive', drive);
+        }
+
+        const incoming = buildIncomingArg();
+        if (incoming) {
+          args.push('-incoming', incoming);
+        }
+
+        if (params.has('loadvm')) {
+          args.push('-loadvm', params.get('loadvm'));
+        }
+
+        if (params.get('monitor') === 'none') {
+          args.push('-monitor', 'none');
+        }
+
+        if (boolParam('qmp_cont', false) || params.has('qmp')) {
+          args.push('-chardev', 'browser,id=qmp0');
+          args.push('-qmp', 'chardev:qmp0');
+        }
+
+        const serial = params.get('serial') || 'none';
+        if (serial === 'browser') {
+          args.push('-chardev', 'browser,id=serial0');
+          args.push('-serial', 'chardev:serial0');
+        } else if (serial === 'none') {
+          args.push('-serial', 'none');
+        } else if (serial) {
+          args.push('-serial', serial);
+        }
+
+        return args;
+      }
+
+      function buildEnv() {
+        const env = {};
+        const profile = String(params.get('runtime_profile') ||
+          params.get('profile') || '').toLowerCase();
+        const profileRev = String(params.get('profile_rev') || '').toLowerCase();
+        if (profile === 'win10-worker-runtime' ||
+            profile === 'win10-responsive' ||
+            profile === 'win10-worker-runtime-stable3') {
+          Object.assign(env, {
+            QEMU_WASM64_TCG_SLICES_PER_BH: '64',
+            QEMU_WASM64_TCG_NO_GOTO: '1',
+            QEMU_WASM64_TCG_HOST_YIELD_INTERVAL: '16',
+            QEMU_WASM64_TCG_RUNTIME_TB_BUDGET: '4096',
+            QEMU_WASM64_TCG_YIELD_INTERVAL: '0',
+            QEMU_WASM64_INSTANTIATE_NUM: '100',
+            QEMU_WASM64_FORCE_HELPER_WASM: '1',
+            QEMU_WASM64_TCG_MAX_INSTANCES: '500000',
+            QEMU_WASM64_TCG_MAX_INSNS: '64',
+            QEMU_WASM64_TCG_ACTIVE_DELAY_MS: '150',
+            QEMU_WASM64_TCG_INSTANTIATE_BUDGET: '0',
+            QEMU_WASM64_TCG_POST_INPUT_BOOST_MS: '120000',
+            QEMU_WASM64_TCG_POST_INPUT_ACTIVE_DELAY_MS: '0',
+            QEMU_WASM64_TCG_POST_INPUT_HOST_YIELD_INTERVAL: '32',
+            QEMU_WASM64_TCG_POST_INPUT_RUNTIME_TB_BUDGET: '8192',
+            QEMU_WASM64_VIRTUAL_CLOCK_SCALE_PPM: '100000',
+            QEMU_WASM64_HPET_INPUT_BOOST_MS: '0',
+            QEMU_WASM64_HPET_AFTER_POINTER_UP_MIN_PERIOD_MS: '50',
+            QEMU_WASM64_HPET_AFTER_POINTER_UP_DURATION_MS: '60000',
+            QEMU_WASM64_HID_PENDING_WAKEUP_RETRY_MS: '20',
+            QEMU_WASM64_HID_PENDING_WAKEUP_RETRY_COUNT: '200',
+          });
+        }
+        if (profile === 'win10-worker-runtime-stable3' ||
+            profileRev.includes('stable3')) {
+          Object.assign(env, {
+            QEMU_WASM64_INSTANTIATE_NUM: '1000',
+            QEMU_WASM64_TCG_ACTIVE_DELAY_MS: '2000',
+            QEMU_WASM64_TCG_SLICES_PER_BH: '1',
+            QEMU_WASM64_TCG_POST_INPUT_ACTIVE_DELAY_MS: '0',
+            QEMU_WASM64_TCG_POST_INPUT_SLICES_PER_BH: '64',
+            QEMU_WASM64_TCG_POST_INPUT_NO_GOTO_TB: '0',
+            QEMU_WASM64_TCG_POST_INPUT_NO_GOTO_PTR: '1',
+            QEMU_WASM64_POST_INPUT_VIRTUAL_CLOCK_SCALE_PPM: '300000',
+            QEMU_WASM64_TCG_HOST_EVENT_CHECK_INTERVAL: '64',
+            QEMU_WASM64_TCG_KICK_COALESCE_MS: '1000',
+            QEMU_WASM64_TCG_SKIP_CPU_WITHOUT_GUEST_TIMER: '1',
+            QEMU_WASM64_POLL_YIELD_US: '15000',
+            QEMU_WASM64_DISPLAY_REFRESH_INTERVAL_MS: '1000',
+            QEMU_WASM64_STATS_INTERVAL_MS: '5000',
+            QEMU_WASM64_POST_CONT_STATS_INTERVAL_MS: '60000',
+            QEMU_WASM64_HPET_MIN_PERIOD_MS: '1000',
+            QEMU_WASM64_HPET_AFTER_POINTER_UP_MIN_PERIOD_MS: '100',
+          });
+        }
+        for (const [name, value] of params.entries()) {
+          if (name.startsWith('env_')) {
+            env[name.slice(4)] = value;
+          }
+        }
+        return env;
+      }
+
+      const args = buildArgs();
+      const env = buildEnv();
+
+      function appendLog(line) {
+        mirror.messages.push({ at: Date.now(), line });
+        if (mirror.messages.length > 500) {
+          mirror.messages.shift();
+        }
+        logEl.textContent += `${line}\n`;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      worker.onmessage = event => {
+        const msg = event.data || {};
+        if (msg.type === 'status') {
+          mirror.status = msg.status;
+          stateEl.textContent = msg.status;
+          appendLog(`[status] ${msg.status}`);
+        } else if (msg.type === 'ready') {
+          mirror.ready = true;
+          mirror.status = 'ready';
+          stateEl.textContent = 'ready';
+          appendLog('[ready]');
+        } else if (msg.type === 'stdout') {
+          mirror.stdout += `${msg.text}\n`;
+          appendLog(`[stdout] ${msg.text}`);
+        } else if (msg.type === 'stderr') {
+          mirror.stderr += `${msg.text}\n`;
+          appendLog(`[stderr] ${msg.text}`);
+        } else if (msg.type === 'serial.out') {
+          mirror.serial += msg.text || '';
+          appendLog(`[serial:${msg.id || 'default'}] ${msg.text || ''}`);
+        } else if (msg.type === 'qmp.out') {
+          mirror.qmp += msg.text || '';
+          appendLog(`[qmp:${msg.id || 'default'}] ${msg.text || ''}`);
+          maybeSendQmpContinue();
+        } else if (msg.type === 'display.resize') {
+          mirror.display.width = msg.width;
+          mirror.display.height = msg.height;
+          mirror.display.updates++;
+          displayShell.style.display = 'grid';
+          logEl.style.display = 'none';
+          appendLog(`[display] ${msg.width}x${msg.height}`);
+        } else if (msg.type === 'stats') {
+          Object.assign(mirror.stats, msg.stats || {});
+          maybeSendQmpContinue();
+        } else if (msg.type === 'exit') {
+          mirror.exited = true;
+          mirror.exitCode = msg.code;
+          mirror.status = `exit ${msg.code}`;
+          stateEl.textContent = mirror.status;
+          appendLog(`[exit] ${msg.code}`);
+        } else if (msg.type === 'error') {
+          mirror.errors.push(msg);
+          mirror.status = 'error';
+          stateEl.textContent = 'error';
+          appendLog(`[error] ${msg.message || msg.stack || msg}`);
+        }
+      };
+
+      worker.onerror = event => {
+        mirror.errors.push({ message: event.message, filename: event.filename, lineno: event.lineno });
+        mirror.status = 'error';
+        stateEl.textContent = 'error';
+        appendLog(`[worker-error] ${event.message}`);
+      };
+
+      function mapPointerEvent(event) {
+        const rect = display.getBoundingClientRect();
+        const width = mirror.display.width || display.width || Math.max(1, Math.round(rect.width));
+        const height = mirror.display.height || display.height || Math.max(1, Math.round(rect.height));
+        const x = rect.width ? Math.round((event.clientX - rect.left) * width / rect.width) : 0;
+        const y = rect.height ? Math.round((event.clientY - rect.top) * height / rect.height) : 0;
+        return { x, y, width, height };
+      }
+
+      function postInput(message) {
+        worker.postMessage(message);
+      }
+
+      function sendPointer(event, kind) {
+        display.focus();
+        if (kind === 'down' && display.setPointerCapture && event.pointerId !== undefined) {
+          try {
+            display.setPointerCapture(event.pointerId);
+          } catch {
+          }
+        }
+        const mapped = mapPointerEvent(event);
+        postInput({
+          type: 'input.pointer',
+          kind,
+          x: mapped.x,
+          y: mapped.y,
+          button: event.button,
+          buttons: event.buttons,
+        });
+        event.preventDefault();
+      }
+
+      display.addEventListener('contextmenu', event => event.preventDefault());
+      display.addEventListener('pointerdown', event => sendPointer(event, 'down'));
+      display.addEventListener('pointerup', event => sendPointer(event, 'up'));
+      display.addEventListener('pointercancel', event => sendPointer(event, 'up'));
+      display.addEventListener('pointermove', event => sendPointer(event, 'move'));
+      display.addEventListener('wheel', event => {
+        postInput({
+          type: 'input.wheel',
+          deltaX: event.deltaX,
+          deltaY: event.deltaY,
+        });
+        event.preventDefault();
+      }, { passive: false });
+      document.addEventListener('keydown', event => {
+        postInput({ type: 'input.key', code: event.code, key: event.key, down: true });
+        if (event.target === document.body || event.target === display) {
+          event.preventDefault();
+        }
+      });
+      document.addEventListener('keyup', event => {
+        postInput({ type: 'input.key', code: event.code, key: event.key, down: false });
+        if (event.target === document.body || event.target === display) {
+          event.preventDefault();
+        }
+      });
+
+      window.__qemuWasm64SendQmp = (text, id = 'qmp0') => {
+        worker.postMessage({ type: 'qmp.in', id, text });
+      };
+      window.__qemuWasm64SendSerial = (text, id = 'serial0') => {
+        worker.postMessage({ type: 'serial.in', id, text });
+      };
+
+      const qmpAuto = {
+        enabled: boolParam('qmp_cont', false),
+        capabilities: false,
+        cont: false,
+      };
+
+      function maybeSendQmpContinue() {
+        if (!qmpAuto.enabled) {
+          return;
+        }
+        if (!qmpAuto.capabilities && mirror.qmp.includes('"QMP"')) {
+          qmpAuto.capabilities = true;
+          window.__qemuWasm64SendQmp('{"execute":"qmp_capabilities"}\n');
+          return;
+        }
+        if (params.has('incoming_url')) {
+          const incoming = mirror.stats.migration && mirror.stats.migration.incoming;
+          const entry = incoming && incoming[params.get('incoming_url')];
+          if (!entry || !entry.eof) {
+            return;
+          }
+        }
+        if (qmpAuto.capabilities && !qmpAuto.cont &&
+            mirror.qmp.includes('"return": {}')) {
+          qmpAuto.cont = true;
+          window.__qemuWasm64SendQmp('{"execute":"cont"}\n');
+          const statsInterval = Number(env.QEMU_WASM64_POST_CONT_STATS_INTERVAL_MS || 0);
+          if (Number.isFinite(statsInterval) && statsInterval >= 250) {
+            worker.postMessage({ type: 'stats.interval', ms: statsInterval });
+          }
+        }
+      }
+
+      let offscreen = null;
+      const transfer = [];
+      if (typeof display.transferControlToOffscreen === 'function') {
+        offscreen = display.transferControlToOffscreen();
+        transfer.push(offscreen);
+      }
+
+      worker.postMessage({
+        type: 'start',
+        canvas: offscreen,
+        config: {
+          args,
+          env,
+          wasm: params.get('wasm') || 'qemu-system-x86_64.wasm',
+        },
+      }, transfer);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+[binaries]
+c = ['/emsdk/upstream/emscripten/emcc', '-m64', '-sMEMORY64=1']
+cpp = ['/emsdk/upstream/emscripten/em++', '-m64', '-sMEMORY64=1']
+ar = '/emsdk/upstream/emscripten/emar'
+strip = '/emsdk/upstream/bin/llvm-strip'
+pkgconfig = 'pkg-config'
+pkg-config = 'pkg-config'
+
+[host_machine]
+system = 'emscripten'
+cpu_family = 'wasm64'
+cpu = 'wasm64'
+endian = 'little'
+
+[built-in options]
+c_args = ['-O2', '-pthread', '-fPIC', '-DWASM_BIGINT']
+cpp_args = ['-O2', '-pthread', '-fPIC', '-DWASM_BIGINT']
+c_link_args = ['-O2', '-pthread', '-sWASM_BIGINT', '-sASYNCIFY=1', '-L/pic/target/lib', '-L/builddeps/target/lib']
+cpp_link_args = ['-O2', '-pthread', '-sWASM_BIGINT', '-sASYNCIFY=1', '-L/pic/target/lib', '-L/builddeps/target/lib']

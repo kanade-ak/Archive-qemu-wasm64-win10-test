@@ -1,0 +1,180 @@
+--------------------
+./configure --static --prefix=/pic/target
+Wed Apr 29 22:06:24 UTC 2026
+=== ztest33.c ===
+extern int getchar();
+int hello() {return getchar();}
+===
+/work/emcc64 -c ztest33.c
+... using /work/emcc64
+
+Checking for obsessive-compulsive compiler options...
+=== ztest33.c ===
+int foo() { return 0; }
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT ztest33.c
+
+Building static library libz.a version 1.3.1 with /work/emcc64.
+
+=== ztest33.c ===
+#include <stdio.h>
+#include <stdlib.h>
+size_t dummy = 0;
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT ztest33.c
+Checking for size_t... Yes.
+
+=== ztest33.c ===
+#include <sys/types.h>
+off64_t dummy = 0;
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 ztest33.c
+Checking for off64_t... Yes.
+Checking for fseeko... Yes.
+
+=== ztest33.c ===
+#include <string.h>
+#include <errno.h>
+int main() { return strlen(strerror(errno)); }
+===
+/work/emcc64 -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 -o ztest33 ztest33.c
+cache:INFO: generating system asset: sysroot/lib/wasm64-emscripten/crtbegin.o... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/crtbegin.o" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libGL-mt-getprocaddr.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libGL-mt-getprocaddr.a" for subsequent builds)
+system_libs:INFO: compiled 4 inputs in 0.12s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libal.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libal.a" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libhtml5.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libhtml5.a" for subsequent builds)
+system_libs:INFO: compiled 5 inputs in 0.12s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libstubs.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libstubs.a" for subsequent builds)
+system_libs:INFO: compiled 2 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libnoexit.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libnoexit.a" for subsequent builds)
+system_libs:INFO: compiled 1 inputs in 0.11s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libc-mt.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libc-mt.a" for subsequent builds)
+system_libs:INFO: compiled 1129 inputs in 1.90s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libdlmalloc-mt.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libdlmalloc-mt.a" for subsequent builds)
+system_libs:INFO: compiled 2 inputs in 0.31s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libcompiler_rt-mt.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libcompiler_rt-mt.a" for subsequent builds)
+system_libs:INFO: compiled 162 inputs in 0.54s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libc++-mt-noexcept.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libc++-mt-noexcept.a" for subsequent builds)
+system_libs:INFO: compiled 56 inputs in 3.68s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libc++abi-mt-noexcept.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libc++abi-mt-noexcept.a" for subsequent builds)
+system_libs:INFO: compiled 16 inputs in 1.29s
+cache:INFO:  - ok
+cache:INFO: generating system library: sysroot/lib/wasm64-emscripten/libsockets-mt.a... (this will be cached in "/emsdk/upstream/emscripten/cache/sysroot/lib/wasm64-emscripten/libsockets-mt.a" for subsequent builds)
+system_libs:INFO: compiled 27 inputs in 0.30s
+cache:INFO:  - ok
+Checking for strerror... Yes.
+
+=== ztest33.c ===
+#include <unistd.h>
+int main() { return 0; }
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 ztest33.c
+Checking for unistd.h... Yes.
+
+=== ztest33.c ===
+#include <stdarg.h>
+int main() { return 0; }
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 ztest33.c
+Checking for stdarg.h... Yes.
+
+=== ztest33.c ===
+#include <stdio.h>
+#include <stdarg.h>
+#include "zconf.h"
+int main()
+{
+#ifndef STDC
+  choke me
+#endif
+  return 0;
+}
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 ztest33.c
+Checking whether to use vs[n]printf() or s[n]printf()... using vs[n]printf().
+
+=== ztest33.c ===
+#include <stdio.h>
+#include <stdarg.h>
+int mytest(const char *fmt, ...)
+{
+  char buf[20];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(buf, sizeof(buf), fmt, ap);
+  va_end(ap);
+  return 0;
+}
+int main()
+{
+  return (mytest("Hello%d\n", 1));
+}
+===
+/work/emcc64 -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 -o ztest33 ztest33.c
+Checking for vsnprintf() in stdio.h... Yes.
+
+=== ztest33.c ===
+#include <stdio.h>
+#include <stdarg.h>
+int mytest(const char *fmt, ...)
+{
+  int n;
+  char buf[20];
+  va_list ap;
+  va_start(ap, fmt);
+  n = vsnprintf(buf, sizeof(buf), fmt, ap);
+  va_end(ap);
+  return n;
+}
+int main()
+{
+  return (mytest("Hello%d\n", 1));
+}
+===
+/work/emcc64 -c -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1 ztest33.c
+Checking for return value of vsnprintf()... Yes.
+
+ALL = static all64
+AR = /emsdk/upstream/emscripten/emar
+ARFLAGS = rc
+CC = /work/emcc64
+CFLAGS = -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1
+CPP =
+EXE =
+LDCONFIG = ldconfig
+LDFLAGS = -sWASM_BIGINT -sASYNCIFY=1 -L/pic/target/lib
+LDSHARED = /work/emcc64
+LDSHAREDLIBC = -lc
+OBJC = $(OBJZ) $(OBJG)
+PIC_OBJC = $(PIC_OBJZ) $(PIC_OBJG)
+RANLIB = /emsdk/upstream/emscripten/emranlib
+SFLAGS = -O2 -pthread -fPIC -DWASM_BIGINT -D_LARGEFILE64_SOURCE=1
+SHAREDLIB =
+SHAREDLIBM =
+SHAREDLIBV =
+STATICLIB = libz.a
+TEST = all teststatic test64
+VER = 1.3.1
+SRCDIR =
+exec_prefix = ${prefix}
+includedir = ${prefix}/include
+libdir = ${exec_prefix}/lib
+mandir = ${prefix}/share/man
+prefix = /pic/target
+sharedlibdir = ${libdir}
+uname = Linux 6.6.87.2-microsoft-standard-WSL2
+--------------------
+
+

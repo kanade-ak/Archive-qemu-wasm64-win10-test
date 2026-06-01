@@ -1,0 +1,520 @@
+The Meson build system
+Version: 1.10.0
+Source dir: /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527
+Build dir: /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk
+Build type: cross build
+Project name: qemu
+Project version: 11.0.50
+C compiler for the host machine: /home/kokoa/src/emsdk/upstream/emscripten/emcc -m64 -sMEMORY64=1 (emscripten 3.1.74 "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.74 (1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5)")
+C linker for the host machine: /home/kokoa/src/emsdk/upstream/emscripten/emcc -m64 -sMEMORY64=1 ld.wasm 20.0.0
+C compiler for the build machine: cc (gcc 13.3.0 "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0")
+C linker for the build machine: cc ld.bfd 2.42
+Build machine cpu family: x86_64
+Build machine cpu: x86_64
+Host machine cpu family: wasm64
+Host machine cpu: wasm64
+Target machine cpu family: wasm64
+Target machine cpu: wasm64
+Program scripts/symlink-install-tree.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/symlink-install-tree.py)
+Program sh found: YES (/usr/bin/sh)
+Program python3 found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3)
+Compiler for language rust skipped: feature rust disabled
+Program iasl found: NO
+Program bzip2 found: YES (/usr/bin/bzip2)
+Checking for size of "void *" : 8 
+Compiler for C supports arguments -fno-link-libatomic: NO (cached)
+Compiler for C supports link arguments -Wl,-z,relro: NO (cached)
+Compiler for C supports link arguments -Wl,-z,now: NO (cached)
+Checking if "-fzero-call-used-regs=used-gpr" compiles: NO (cached)
+Compiler for C supports arguments -D_GNU_SOURCE: YES (cached)
+Compiler for C supports arguments -D_FILE_OFFSET_BITS=64: YES (cached)
+Compiler for C supports arguments -D_LARGEFILE_SOURCE: YES (cached)
+Compiler for C supports arguments -fno-strict-aliasing: YES (cached)
+Compiler for C supports arguments -fno-common: YES (cached)
+Compiler for C supports arguments -fwrapv: YES (cached)
+Compiler for C supports arguments -ftrivial-auto-var-init=zero: YES (cached)
+Compiler for C supports arguments -Wempty-body: YES (cached)
+Compiler for C supports arguments -Wendif-labels: YES (cached)
+Compiler for C supports arguments -Wexpansion-to-defined: YES (cached)
+Compiler for C supports arguments -Wformat-overflow=2: NO (cached)
+Compiler for C supports arguments -Wformat-security: YES (cached)
+Compiler for C supports arguments -Wformat-y2k: YES (cached)
+Compiler for C supports arguments -Wignored-qualifiers: YES (cached)
+Compiler for C supports arguments -Wimplicit-fallthrough=2: NO (cached)
+Compiler for C supports arguments -Winit-self: YES (cached)
+Compiler for C supports arguments -Wmissing-format-attribute: YES (cached)
+Compiler for C supports arguments -Wmissing-prototypes: YES (cached)
+Compiler for C supports arguments -Wnested-externs: YES (cached)
+Compiler for C supports arguments -Wold-style-declaration: NO (cached)
+Compiler for C supports arguments -Wold-style-definition: YES (cached)
+Compiler for C supports arguments -Wredundant-decls: YES (cached)
+Compiler for C supports arguments -Wshadow=local: NO (cached)
+Compiler for C supports arguments -Wstrict-prototypes: YES (cached)
+Compiler for C supports arguments -Wtype-limits: YES (cached)
+Compiler for C supports arguments -Wundef: YES (cached)
+Compiler for C supports arguments -Wvla: YES (cached)
+Compiler for C supports arguments -Wwrite-strings: YES (cached)
+Compiler for C supports arguments -Wno-gnu-variable-sized-type-not-at-end: YES (cached)
+Compiler for C supports arguments -Wno-initializer-overrides: YES (cached)
+Compiler for C supports arguments -Wno-missing-include-dirs: YES (cached)
+Compiler for C supports arguments -Wno-psabi: YES (cached)
+Compiler for C supports arguments -Wno-shift-negative-value: YES (cached)
+Compiler for C supports arguments -Wno-string-plus-int: YES (cached)
+Compiler for C supports arguments -Wno-tautological-type-limit-compare: YES (cached)
+Compiler for C supports arguments -Wno-typedef-redefinition: YES (cached)
+Compiler for C supports arguments -Wthread-safety: YES (cached)
+Program cgcc found: NO
+Library m found: YES
+Library util found: NO
+Run-time dependency appleframeworks found: NO (tried framework)
+Found pkg-config: YES (/usr/bin/pkg-config) 1.8.1
+Run-time dependency xencontrol found: NO (tried pkgconfig)
+Library xenstore found: NO
+Library xenctrl found: NO
+Library xendevicemodel found: NO
+Library xenforeignmemory found: NO
+Library xengnttab found: NO
+Library xenevtchn found: NO
+Library xentoolcore found: NO
+Dependency glib-2.0 found: YES 2.84.0 (cached)
+Dependency gio-2.0 found: YES 2.84.0 (cached)
+Program gdbus-codegen found: YES (/usr/bin/gdbus-codegen)
+Dependency gio-unix-2.0 found: YES 2.84.0 (cached)
+Program scripts/xml-preprocess.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/xml-preprocess.py)
+Dependency pixman-1 found: YES 0.44.2 (cached)
+Dependency zlib found: YES 1.3.1 (cached)
+Has header "libaio.h" : NO (cached)
+Run-time dependency liburing found: NO (tried pkgconfig)
+Run-time dependency libnfs found: NO (tried pkgconfig)
+Has header "attr/xattr.h" : NO (cached)
+Run-time dependency appleframeworks found: NO (tried framework)
+Run-time dependency appleframeworks found: NO (tried framework)
+Run-time dependency libseccomp found: NO (tried pkgconfig)
+Has header "cap-ng.h" : NO (cached)
+Run-time dependency xkbcommon found: NO (tried pkgconfig)
+Run-time dependency slirp found: NO (tried pkgconfig)
+Has header "libvdeplug.h" : NO (cached)
+Run-time dependency jack found: NO (tried pkgconfig)
+Run-time dependency sndio found: NO (tried pkgconfig)
+Run-time dependency spice-protocol found: NO (tried pkgconfig)
+Run-time dependency spice-server found: NO (tried pkgconfig)
+Run-time dependency libiscsi found: NO (tried pkgconfig)
+Dependency libzstd skipped: feature zstd disabled
+Run-time dependency qpl found: NO (tried pkgconfig)
+Run-time dependency libwd found: NO (tried pkgconfig)
+Run-time dependency libwd_comp found: NO (tried pkgconfig)
+Run-time dependency qatzip found: NO (tried pkgconfig)
+Run-time dependency virglrenderer found: NO (tried pkgconfig)
+Run-time dependency rutabaga_gfx_ffi found: NO (tried pkgconfig)
+Run-time dependency blkio found: NO (tried pkgconfig)
+Run-time dependency libcurl found: NO (tried pkgconfig)
+Run-time dependency igvm found: NO (tried pkgconfig)
+Dependency ncursesw found: YES 6.4.20240113 (cached)
+Has header "curses.h" : NO (cached)
+Message: Trying with /usr/include/ncursesw
+Has header "curses.h" : YES (cached)
+Library ncursesw found: NO
+Library cursesw found: NO
+../qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/meson.build:1589: WARNING: curses package not usable, disabling
+Has header "brlapi.h" : NO (cached)
+sdl2-config found: NO
+Found CMake: NO
+Run-time dependency sdl2 found: NO (tried pkgconfig, config-tool and cmake)
+Library rados found: NO
+Has header "rbd/librbd.h" : NO (cached)
+Run-time dependency glusterfs-api found: NO (tried pkgconfig)
+Run-time dependency libssh found: NO (tried pkgconfig)
+Has header "bzlib.h" : NO (cached)
+Has header "lzfse.h" : NO (cached)
+Has header "sys/soundcard.h" : NO (cached)
+Run-time dependency epoxy found: NO (tried pkgconfig)
+Has header "epoxy/egl.h" with dependency epoxy: NO (cached)
+Run-time dependency libcbor found: NO (tried pkgconfig and cmake)
+Run-time dependency gnutls found: NO (tried pkgconfig)
+libgcrypt-config found: NO need ['>=1.9.4']
+Run-time dependency libgcrypt found: NO (tried pkgconfig and config-tool)
+Run-time dependency nettle found: NO (tried pkgconfig)
+Run-time dependency capstone found: NO (tried pkgconfig)
+Run-time dependency gmp found: NO (tried pkgconfig)
+Run-time dependency gtk+-3.0 found: NO (tried pkgconfig)
+Run-time dependency x11 found: NO (tried pkgconfig)
+Run-time dependency libpng found: NO (tried pkgconfig)
+Run-time dependency libjpeg found: NO (tried pkgconfig)
+Has header "sasl/sasl.h" : NO (cached)
+Has header "security/pam_appl.h" : NO (cached)
+Has header "snappy-c.h" : NO (cached)
+Has header "lzo/lzo1x.h" : NO (cached)
+Has header "numa.h" : NO (cached)
+Library fdt found: NO
+
+Executing subproject dtc 
+
+Project name: dtc
+Project version: 1.6.0
+C compiler for the host machine: /home/kokoa/src/emsdk/upstream/emscripten/emcc -m64 -sMEMORY64=1 (emscripten 3.1.74 "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.74 (1092ec30a3fb1d46b1782ff1b4db5094d3d06ae5)")
+C linker for the host machine: /home/kokoa/src/emsdk/upstream/emscripten/emcc -m64 -sMEMORY64=1 ld.wasm 20.0.0
+C compiler for the build machine: cc (gcc 13.3.0 "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0")
+C linker for the build machine: cc ld.bfd 2.42
+Compiler for C supports arguments -Wpointer-arith: YES (cached)
+Compiler for C supports arguments -Wcast-qual: YES (cached)
+Compiler for C supports arguments -Wnested-externs: YES (cached)
+Compiler for C supports arguments -Wstrict-prototypes: YES (cached)
+Compiler for C supports arguments -Wmissing-prototypes: YES (cached)
+Compiler for C supports arguments -Wredundant-decls: YES (cached)
+Compiler for C supports arguments -Wshadow: YES (cached)
+Dependency yaml-0.1 skipped: feature yaml disabled
+Run-time dependency valgrind found: NO (tried pkgconfig)
+Program python found: NO (disabled by: python )
+Program swig skipped: feature python disabled
+Compiler for C supports link arguments -Wl,--version-script=/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/subprojects/dtc/libfdt/version.lds: YES 
+Found pkg-config: YES (/usr/bin/pkg-config) 1.8.1
+Build targets in project: 2
+Subproject dtc finished.
+
+Has header "rdma/rdma_cma.h" : NO (cached)
+Library ibverbs found: NO
+Run-time dependency libcacard found: NO (tried pkgconfig)
+Run-time dependency u2f-emu found: NO (tried pkgconfig)
+Run-time dependency canokey-qemu found: NO (tried pkgconfig)
+Run-time dependency libusbredirparser-0.5 found: NO (tried pkgconfig)
+Run-time dependency libusb-1.0 found: NO (tried pkgconfig)
+Run-time dependency libpmem found: NO (tried pkgconfig)
+Run-time dependency libdaxctl found: NO (tried pkgconfig)
+Run-time dependency libkeyutils found: NO (tried pkgconfig)
+Checking for function "gettid" : YES (cached)
+Dependency libselinux found: YES 3.5 (cached)
+Checking for function "malloc_trim" : NO (cached)
+Run-time dependency fuse3 found: NO (tried pkgconfig)
+Run-time dependency libbpf found: NO (tried pkgconfig)
+Has header "linux/magic.h" : NO (cached)
+Has header "valgrind/valgrind.h" : NO (cached)
+Has header "linux/btrfs.h" : NO (cached)
+Has header "libdrm/drm.h" : NO (cached)
+Has header "linux/openat2.h" : NO (cached)
+Has header "pty.h" : YES (cached)
+Has header "sys/disk.h" : NO (cached)
+Has header "sys/ioccom.h" : NO (cached)
+Has header "sys/kcov.h" : NO (cached)
+Checking for function "close_range" : NO (cached)
+Checking for function "accept4" : YES (cached)
+Checking for function "clock_adjtime" : NO (cached)
+Checking for function "dup3" : YES (cached)
+Checking for function "fallocate" : NO (cached)
+Checking for function "posix_fallocate" : YES (cached)
+Checking for function "sched_getcpu" : NO (cached)
+Checking for function "_aligned_malloc" : NO (cached)
+Checking for function "valloc" : YES (cached)
+Checking for function "memalign" : YES (cached)
+Checking for function "ppoll" : NO (cached)
+Checking for function "preadv" : YES (cached)
+Checking for function "pthread_fchdir_np" : NO (cached)
+Checking for function "sendfile" : NO (cached)
+Checking for function "setns" : NO (cached)
+Checking for function "syncfs" : NO (cached)
+Checking for function "sync_file_range" : NO (cached)
+Checking for function "timerfd_create" : NO (cached)
+Checking for function "getloadavg" : YES (cached)
+Checking for function "htonll" : NO (cached)
+Checking for function "copy_file_range" : NO (cached)
+Checking for function "getifaddrs" : YES (cached)
+Checking for function "openpty" with dependency -lutil: YES (cached)
+Checking for function "strchrnul" : YES (cached)
+Checking for function "system" : YES (cached)
+Header "linux/blkzoned.h" has symbol "BLKOPENZONE" : NO (cached)
+Header "linux/falloc.h" has symbol "FALLOC_FL_PUNCH_HOLE" : NO (cached)
+Header "linux/falloc.h" has symbol "FALLOC_FL_ZERO_RANGE" : NO (cached)
+Has header "linux/fiemap.h" : NO (cached)
+Header "sched.h" has symbol "getcpu" : NO (cached)
+Checking for function "getrandom" : NO (cached)
+Header "sys/prctl.h" has symbol "PR_SET_TIMERSLACK" : NO (cached)
+Header "linux/rtnetlink.h" has symbol "IFLA_PROTO_DOWN" : NO (cached)
+Header "sys/sysmacros.h" has symbol "makedev" : YES (cached)
+Header "getopt.h" has symbol "optreset" : YES (cached)
+Header "netinet/in.h" has symbol "IPPROTO_MPTCP" : YES (cached)
+Header "netinet/tcp.h" has symbol "TCP_KEEPCNT" : YES (cached)
+Header "netinet/tcp.h" has symbol "TCP_KEEPIDLE" : YES (cached)
+Header "netinet/tcp.h" has symbol "TCP_KEEPINTVL" : YES (cached)
+Checking whether type "struct sigevent" has member "sigev_notify_thread_id" : YES (cached)
+Checking whether type "struct stat" has member "st_atim" : YES (cached)
+Checking whether type "struct blk_zone" has member "capacity" : NO (cached)
+Checking for type "struct iovec" : YES (cached)
+Checking for type "struct utmpx" : YES (cached)
+Checking for type "struct mmsghdr" : NO (cached)
+Header "asm/hwprobe.h" has symbol "RISCV_HWPROBE_EXT_ZBA" : NO (cached)
+Header "linux/vm_sockets.h" has symbol "AF_VSOCK" : NO (cached)
+Program scripts/minikconf.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/minikconf.py)
+Configuring x86_64-softmmu-config-target.h using configuration
+Configuring x86_64-softmmu-config-devices.mak with command
+Reading depfile: /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/meson-private/x86_64-softmmu-config-devices.mak.d
+Configuring x86_64-softmmu-config-devices.h using configuration
+Program scripts/make-config-poison.sh found: YES (/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/make-config-poison.sh)
+Configuring config-host.h using configuration
+Configuring run using configuration
+Program scripts/hxtool found: YES (/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/hxtool)
+Program scripts/shaderinclude.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/shaderinclude.py)
+Program scripts/qapi-gen.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/qapi-gen.py)
+Program scripts/qemu-version.sh found: YES (/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/qemu-version.sh)
+
+Executing subproject keycodemapdb 
+
+Project name: keycodemapdb
+Project version: undefined
+Program tools/keymap-gen found: YES (/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/subprojects/keycodemapdb/tools/keymap-gen)
+Build targets in project: 441
+Subproject keycodemapdb finished.
+
+Program scripts/decodetree.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/decodetree.py)
+Program ../scripts/feature_to_c.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/gdbstub/../scripts/feature_to_c.py)
+Program ../scripts/modules/module_block.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/block/../scripts/modules/module_block.py)
+Program ../scripts/block-coroutine-wrapper.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/block/../scripts/block-coroutine-wrapper.py)
+Dependency libffi found: YES 3.5.2 (cached)
+Program scripts/modinfo-collect.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/modinfo-collect.py)
+Program scripts/modinfo-generate.py found: YES (/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/modinfo-generate.py)
+Program scripts/rust/rust_root_crate.sh found: YES (/home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/rust/rust_root_crate.sh)
+Configuring 50-edk2-i386-secure.json using configuration
+Configuring 50-edk2-x86_64-secure.json using configuration
+Configuring 60-edk2-aarch64.json using configuration
+Configuring 60-edk2-arm.json using configuration
+Configuring 60-edk2-i386.json using configuration
+Configuring 60-edk2-x86_64.json using configuration
+Configuring 60-edk2-loongarch64.json using configuration
+Configuring 60-edk2-riscv64.json using configuration
+Program dtc found: NO
+Program qemu-keymap found: NO
+Program /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/sphinx-build skipped: feature docs disabled
+Build targets in project: 525
+
+qemu 11.0.50
+
+  Build environment
+    Build directory                 : /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk
+    Source path                     : /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527
+    Download dependencies           : YES
+
+  Directories
+    Install prefix                  : /usr/local
+    BIOS directory                  : share/qemu
+    firmware path                   : share/qemu-firmware
+    binary directory                : /usr/local/bin
+    library directory               : /usr/local/lib
+    module directory                : lib/qemu
+    libexec directory               : /usr/local/libexec
+    include directory               : /usr/local/include
+    config directory                : /usr/local/etc
+    local state directory           : /var/local
+    Manual directory                : /usr/local/share/man
+    Doc directory                   : /usr/local/share/doc
+
+  Host binaries
+    python                          : /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 (version: 3.12)
+    sphinx-build                    : NO
+    gdb                             : 
+    iasl                            : NO
+    genisoimage                     : /usr/bin/genisoimage
+
+  Configurable features
+    Documentation                   : NO
+    system-mode emulation           : YES
+    user-mode emulation             : NO
+    block layer                     : YES
+    Install blobs                   : YES
+    module support                  : NO
+    fuzzing support                 : NO
+    Audio drivers                   : 
+    Trace backends                  : log
+    QOM debugging                   : YES
+    Relocatable install             : YES
+    vhost-kernel support            : NO
+    vhost-net support               : NO
+    vhost-user support              : NO
+    vhost-user-crypto support       : NO
+    vhost-user-blk server support   : NO
+    vhost-vdpa support              : NO
+    build guest agent               : NO
+
+  Compilation
+    host CPU                        : wasm64
+    host endianness                 : little
+    C compiler                      : /home/kokoa/src/emsdk/upstream/emscripten/emcc -m64 -sMEMORY64=1
+    Host C compiler                 : cc
+    C++ compiler                    : NO
+    Objective-C compiler            : NO
+    Rust support                    : NO
+    CFLAGS                          : -g -O1
+    LDFLAGS                         : -sENVIRONMENT=worker -sMODULARIZE=1 -sEXPORT_ES6=1 -sWASM_BIGINT -sALLOW_TABLE_GROWTH -sINITIAL_MEMORY=4295032832 -sMAXIMUM_MEMORY=4295032832 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=4194304 -sFORCE_FILESYSTEM -sASYNCIFY_IMPORTS=qemu_js_sleep,qemu_js_fetch_range,qemu_js_overlay_flush,qemu_js_migration_read,ffi_call_js -sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS
+    QEMU_CFLAGS                     : -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -fno-strict-aliasing -fno-common -fwrapv -ftrivial-auto-var-init=zero
+    QEMU_LDFLAGS                    : -static
+    link-time optimization (LTO)    : NO
+    PIE                             : NO
+    static build                    : YES
+    malloc trim support             : NO
+    membarrier                      : NO
+    debug graph lock                : NO
+    debug stack usage               : NO
+    mutex debugging                 : NO
+    memory allocator                : system
+    avx2 optimization               : NO
+    avx512bw optimization           : NO
+    gcov                            : NO
+    thread sanitizer                : NO
+    CFI support                     : NO
+    strip binaries                  : NO
+    sparse                          : NO
+    mingw32 support                 : NO
+
+  Cross compilers
+    x86_64                          : x86_64-linux-gnu-gcc
+
+  Targets and accelerators
+    KVM support                     : NO
+    Nitro support                   : NO
+    HVF support                     : NO
+    WHPX support                    : NO
+    NVMM support                    : NO
+    MSHV support                    : NO
+    Xen support                     : NO
+    Xen emulation                   : NO
+    TCG support                     : YES
+    TCG backend                     : native (wasm64)
+    TCG plugins                     : NO
+    TCG debug enabled               : NO
+    target list                     : x86_64-softmmu
+    default devices                 : YES
+    out of process emulation        : NO
+    vfio-user server                : NO
+
+  Block layer support
+    coroutine backend               : wasm
+    coroutine pool                  : YES
+    Block whitelist (rw)            : 
+    Block whitelist (ro)            : 
+    Use block whitelist in tools    : NO
+    VirtFS (9P) support             : NO
+    replication support             : YES
+    bochs support                   : YES
+    cloop support                   : YES
+    dmg support                     : YES
+    qcow v1 support                 : YES
+    vdi support                     : YES
+    vhdx support                    : YES
+    vmdk support                    : YES
+    vpc support                     : YES
+    vvfat support                   : YES
+    qed support                     : YES
+    parallels support               : YES
+    FUSE exports                    : NO
+    VDUSE block exports             : NO
+
+  Crypto
+    TLS priority                    : NORMAL
+    GNUTLS support                  : NO
+    libgcrypt                       : NO
+    nettle                          : NO
+    SM4 ALG support                 : NO
+    SM3 ALG support                 : NO
+    AF_ALG support                  : NO
+    rng-none                        : NO
+    Linux keyring                   : NO
+    Linux keyutils                  : NO
+
+  User interface
+    D-Bus display                   : YES
+    SDL support                     : NO
+    SDL image support               : NO
+    GTK support                     : NO
+    pixman                          : YES 0.44.2
+    VTE support                     : NO
+    PNG support                     : NO
+    VNC support                     : YES
+    VNC SASL support                : NO
+    VNC JPEG support                : NO
+    spice protocol support          : NO
+    curses support                  : NO
+    brlapi support                  : NO
+
+  Graphics backends
+    VirGL support                   : NO
+    Rutabaga support                : NO
+
+  Audio backends
+    OSS support                     : NO
+    sndio support                   : NO
+    PipeWire support                : NO
+    JACK support                    : NO
+
+  Network backends
+    AF_XDP support                  : NO
+    passt support                   : NO
+    slirp support                   : NO
+    vde support                     : NO
+    netmap support                  : NO
+    l2tpv3 support                  : NO
+
+  Dependencies
+    libtasn1                        : NO
+    PAM                             : NO
+    iconv support                   : YES
+    blkio support                   : NO
+    curl support                    : NO
+    Multipath support               : NO
+    Linux AIO support               : NO
+    Linux io_uring support          : NO
+    ATTR/XATTR support              : NO
+    RDMA support                    : NO
+    fdt support                     : internal
+    libcap-ng support               : NO
+    bpf support                     : NO
+    rbd support                     : NO
+    smartcard support               : NO
+    U2F support                     : NO
+    libusb                          : NO
+    usb net redir                   : NO
+    OpenGL support (epoxy)          : NO
+    GBM                             : NO
+    libiscsi support                : NO
+    libnfs support                  : NO
+    seccomp support                 : NO
+    GlusterFS support               : NO
+    hv-balloon support              : YES
+    TPM support                     : YES
+    IGVM support                    : NO
+    libssh support                  : NO
+    lzo support                     : NO
+    snappy support                  : NO
+    bzip2 support                   : NO
+    lzfse support                   : NO
+    zstd support                    : NO
+    Query Processing Library support: NO
+    UADK Library support            : NO
+    qatzip support                  : NO
+    NUMA host support               : NO
+    capstone                        : NO
+    libpmem support                 : NO
+    libdaxctl support               : NO
+    libcbor support                 : NO
+    libudev                         : NO
+    FUSE lseek                      : NO
+    selinux                         : YES 3.5
+    libdw                           : NO
+    valgrind                        : NO
+
+  Subprojects
+    dtc                             : YES
+    keycodemapdb                    : YES
+
+  User defined options
+    Cross files                     : /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/config-meson.cross
+                                      /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/configs/meson/emscripten-worker-memory64.txt
+    Native files                    : /home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/config-meson.native
+    b_ndebug                        : false
+    b_pie                           : false
+    debug                           : true
+    docs                            : disabled
+    optimization                    : 1
+    prefer_static                   : true
+    qom_cast_debug                  : true
+    tools                           : disabled
+    zstd                            : disabled
+
+Found ninja-1.11.1 at /usr/bin/ninja
+Running postconf script '/home/kokoa/src/build-qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527-worker-runtime-pkgdeps-emsdk/pyvenv/bin/python3 /home/kokoa/src/qemu-upstream-wasm64-step114-post873-vector-path-fork-20260527/scripts/symlink-install-tree.py'

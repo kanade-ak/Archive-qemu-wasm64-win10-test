@@ -1,0 +1,72 @@
+name: Build wasm64 worker x86_64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build Emscripten wasm64 dependency image
+        run: |
+          docker build \
+            --build-arg EMSDK_VERSION_QEMU=3.1.74 \
+            --build-arg MESON_VERSION=1.10.0 \
+            -t qemu-emsdk-wasm64-cross \
+            -f tests/docker/dockerfiles/emsdk-wasm64-cross.docker .
+
+      - name: Configure and build qemu-system-x86_64.js
+        run: |
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            qemu-emsdk-wasm64-cross \
+            bash -lc '
+              set -euo pipefail
+              rm -rf build-wasm64-worker-x86_64
+              mkdir build-wasm64-worker-x86_64
+              cd build-wasm64-worker-x86_64
+              export PKG_CONFIG_PATH=/builddeps/target/lib/pkgconfig
+              export EM_PKG_CONFIG_PATH=/builddeps/target/lib/pkgconfig
+              export CPATH=/builddeps/target/include
+              ../configure \
+                --cc=emcc \
+                --cxx=em++ \
+                --host-cc=cc \
+                --cpu=wasm64 \
+                --wasm64-worker-runtime \
+                --target-list=x86_64-softmmu \
+                --disable-plugins \
+                -Dzstd=disabled \
+                -Doptimization=1 \
+                -Ddebug=true \
+                -Dqom_cast_debug=true \
+                -Db_ndebug=false \
+                -Dprefer_static=true \
+                -Db_pie=false \
+                -Ddocs=disabled \
+                -Dtools=disabled
+              ninja qemu-system-x86_64.js
+            '
+
+      - name: Upload wasm64 worker artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-system-x86_64-wasm64-worker
+          path: |
+            build-wasm64-worker-x86_64/qemu-system-x86_64.js
+            build-wasm64-worker-x86_64/qemu-system-x86_64.wasm
+            build-wasm64-worker-x86_64/config.status
+            build-wasm64-worker-x86_64/meson-logs/**
